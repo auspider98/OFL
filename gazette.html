@@ -653,18 +653,18 @@
       '</section>';
       if (fin) side += ofcAwardsHtml(season) + ofcBannerHtml(yr);
 
-      // Rivalry corner — the lead story's matchup (regular-season series)
+      // Rivalry corner — the lead story's matchup (all-time series going into this round, playoffs included)
       var rg = null;
       if (lead) rg = all.find(function (g) { return g.h === lead.photo || g.a === lead.photo; });
       if (!rg) rg = ed.games[0];
       if (rg) {
-        var sr = seriesThrough(rg.h, rg.a, yr, E.ofc.lastDone(season)), H = team(rg.h), A = team(rg.a);
-        var leadTxt = sr.a > sr.b ? '<b>' + esc(H.team) + '</b> ' + verb(H.team, 'leads', 'lead') + ' the all-time regular-season series <b>' + sr.a + '&ndash;' + sr.b + '</b>'
-          : (sr.b > sr.a ? '<b>' + esc(A.team) + '</b> ' + verb(A.team, 'leads', 'lead') + ' the all-time regular-season series <b>' + sr.b + '&ndash;' + sr.a + '</b>'
-          : 'the all-time regular-season series is dead even at <b>' + sr.a + '&ndash;' + sr.b + '</b>');
+        var sr = seriesThrough(rg.h, rg.a, yr, E.ofc.lastDone(season), R.key), H = team(rg.h), A = team(rg.a);
+        var leadTxt = sr.a > sr.b ? '<b>' + esc(H.team) + '</b> ' + verb(H.team, 'leads', 'lead') + ' the all-time series <b>' + sr.a + '&ndash;' + sr.b + '</b>'
+          : (sr.b > sr.a ? '<b>' + esc(A.team) + '</b> ' + verb(A.team, 'leads', 'lead') + ' the all-time series <b>' + sr.b + '&ndash;' + sr.a + '</b>'
+          : 'the all-time series is dead even at <b>' + sr.a + '&ndash;' + sr.b + '</b>');
         side += '<section class="gz-sec"><div class="gz-sec-head">Rivalry Corner</div><div class="gz-rival">' +
           '<div class="gz-rival-logos">' + mini(H) + '<i>vs</i>' + mini(A) + '</div>' +
-          '<div class="gz-text">' + (sr.a + sr.b + sr.t ? 'Going in, ' + leadTxt + (sr.t ? ' (' + sr.t + ' tie' + (sr.t > 1 ? 's' : '') + ')' : '') + '.' : 'These two had never met in the regular season.') + '</div>' +
+          '<div class="gz-text">' + (sr.a + sr.b + sr.t ? 'Going in, ' + leadTxt + (sr.t ? ' (' + sr.t + ' tie' + (sr.t > 1 ? 's' : '') + ')' : '') + '.' : 'These two had never met.') + '</div>' +
           '<a class="gz-link" href="rivals.html?a=' + encodeURIComponent(rg.h) + '&b=' + encodeURIComponent(rg.a) + '">Full Rivalry &#x2197;</a>' +
         '</div></section>';
       }

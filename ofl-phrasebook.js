@@ -7,7 +7,7 @@
  *  Edit with phrasebook-admin.html — it writes this file for you.
  *  Load before ofl-newsroom.js:
  *    <script src="ofl-phrasebook.js"></script>
- *  Generated 11/21/2026, 3:13:31 PM
+ *  Generated 12/2/2026, 5:48:28 PM
  * ============================================================
  */
 window.OFL_PHRASEBOOK = {
@@ -148,14 +148,6 @@ window.OFL_PHRASEBOOK = {
         "EE"
       ],
       "gags": []
-    },
-    "mbr_001": {
-      "name": "spider",
-      "school": "",
-      "nicknames": [],
-      "gags": [
-        "{owner} fears woofle ball paddles"
-      ]
     }
   },
   "ofc": {

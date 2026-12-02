@@ -3761,7 +3761,9 @@
             return esc(rec) + (s ? ' <span class="wm-streak wm-streak-' + s.charAt(0).toLowerCase() + '">(' + esc(s) + ')</span>' : '');
           }
 
-          // All-time regular-season head-to-head across every season, matched by owner
+          // All-time head-to-head across every season, matched by owner: regular-season weeks
+          // plus every playoff game (finished seasons: every round; season in progress: rounds marked complete)
+          var MOTW_PO_LABEL = { wildcard: 'Wild Card', semis: 'Semifinal', finals: 'Championship', consolation: 'Consolation' };
           function motwH2H(hid, aid) {
             var out = { winsH: 0, winsA: 0, ties: 0, ptsH: 0, ptsA: 0, lastH: null, lastA: null, streakH: 0, streakA: 0 };
             var meetings = []; // { key, res: 'H' | 'A' | 'T' } for the H2H streak
@@ -3787,6 +3789,33 @@
                   } else if (aS > hS) {
                     out.winsA++;
                     if (!out.lastA || key > out.lastA.key) out.lastA = { year: s.year, week: wk.weekNumber, w: aS, l: hS, key: key };
+                  } else {
+                    out.ties++;
+                  }
+                });
+              });
+              // Playoff meetings (sorted after that season's regular-season weeks)
+              var po = s.playoffs || {}, poDone = s.playoffRoundsComplete || {};
+              ['wildcard', 'semis', 'finals', 'consolation'].forEach(function (rk, ri) {
+                if (!s.isFinal && !poDone[rk]) return;
+                (po[rk] || []).forEach(function (g) {
+                  var gh = g.homeMemberId, ga = g.awayMemberId;
+                  var sh = parseFloat(g.homeScore) || 0, sa = parseFloat(g.awayScore) || 0;
+                  if (!sh && !sa) return;
+                  var hS, aS;
+                  if (gh === hid && ga === aid)      { hS = sh; aS = sa; }
+                  else if (gh === aid && ga === hid) { hS = sa; aS = sh; }
+                  else return;
+                  out.ptsH += hS; out.ptsA += aS;
+                  var key = yr * 100 + 90 + (rk === 'consolation' ? 2 : ri);
+                  var lbl = g.gameType || MOTW_PO_LABEL[rk];
+                  meetings.push({ key: key, res: hS > aS ? 'H' : (aS > hS ? 'A' : 'T') });
+                  if (hS > aS) {
+                    out.winsH++;
+                    if (!out.lastH || key > out.lastH.key) out.lastH = { year: s.year, round: lbl, w: hS, l: aS, key: key };
+                  } else if (aS > hS) {
+                    out.winsA++;
+                    if (!out.lastA || key > out.lastA.key) out.lastA = { year: s.year, round: lbl, w: aS, l: hS, key: key };
                   } else {
                     out.ties++;
                   }
@@ -3818,7 +3847,7 @@
             }
             function lastWin(lw) {
               return lw
-                ? esc(lw.year + ' · Wk ' + lw.week) + '<span class="wm-tape-sub">' + esc(lw.w.toFixed(2) + ' – ' + lw.l.toFixed(2)) + '</span>'
+                ? esc(lw.year + ' · ' + (lw.round || 'Wk ' + lw.week)) + '<span class="wm-tape-sub">' + esc(lw.w.toFixed(2) + ' – ' + lw.l.toFixed(2)) + '</span>'
                 : '<span class="wm-tape-never">Never</span>';
             }
             function h2hWins(wins, streak) {

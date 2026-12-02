@@ -229,21 +229,34 @@
   })();
   function before(y, wk) { return function (x) { return x.y < y || (x.y === y && x.wk < wk); }; }
 
-  /* All-time series between two members through (year, week) */
-  function seriesThrough(aId, bId, y, wk) {
+  /* All-time series between two members through (year, week): regular-season weeks plus
+     playoff games (finished seasons: every round; season in progress: rounds marked complete).
+     Playoffs of year y itself only count when beforeRound is given ('semis' | 'finals'):
+     the rounds played before that one, for playoff editions ("going in"). */
+  var SERIES_PO = ['wildcard', 'semis', 'finals', 'consolation'];
+  var SERIES_PO_ORDER = { wildcard: 0, semis: 1, finals: 2, consolation: 2 };
+  function seriesThrough(aId, bId, y, wk, beforeRound) {
     var r = { a: 0, b: 0, t: 0 };
+    function tally(h, a, hs, as) {
+      var as_, bs;
+      if (h === aId && a === bId) { as_ = hs; bs = as; }
+      else if (h === bId && a === aId) { as_ = as; bs = hs; }
+      else return;
+      if (as_ > bs) r.a++; else if (bs > as_) r.b++; else r.t++;
+    }
     SEASONS.forEach(function (s) {
       var yr = parseInt(s.year, 10);
       if (yr > y) return;
       completeWeeks(s).forEach(function (w) {
         if (yr === y && w.weekNumber > wk) return;
-        gamesOf(w).forEach(function (g) {
-          var as_, bs;
-          if (g.h === aId && g.a === bId) { as_ = g.hs; bs = g.as; }
-          else if (g.h === bId && g.a === aId) { as_ = g.as; bs = g.hs; }
-          else return;
-          if (as_ > bs) r.a++; else if (bs > as_) r.b++; else r.t++;
-        });
+        gamesOf(w).forEach(function (g) { tally(g.h, g.a, g.hs, g.as); });
+      });
+      if (yr === y && !beforeRound) return;
+      var done = s.playoffRoundsComplete || {};
+      SERIES_PO.forEach(function (rk) {
+        if (!s.isFinal && !done[rk]) return;
+        if (yr === y && SERIES_PO_ORDER[rk] >= (SERIES_PO_ORDER[beforeRound] != null ? SERIES_PO_ORDER[beforeRound] : 0)) return;
+        poGames(s, rk).forEach(function (g) { tally(g.h, g.a, g.hs, g.as); });
       });
     });
     return r;
@@ -535,12 +548,12 @@
       var fins = main.filter(function (g) { return g.hs !== g.as; }).map(function (g) { return g.hs > g.as ? g.h : g.a; });
       if (fins.length === 2) {
         var A = (seedOf(fins[0]) || 99) <= (seedOf(fins[1]) || 99) ? fins[0] : fins[1], B = A === fins[0] ? fins[1] : fins[0];
-        var ser = seriesThrough(A, B, yr, K), serTxt = ser.a + '–' + ser.b + (ser.t ? '–' + ser.t : '');
+        var ser = seriesThrough(A, B, yr, K, 'finals'), serTxt = ser.a + '–' + ser.b + (ser.t ? '–' + ser.t : '');
         curGame = null;
         add(45, 'prev', null, 'titlePreview', { team: T[A].team, owner: own(A), opp: T[B].team, oppOwner: T[B].owner, seed: seedOf(A) || '', oppSeed: seedOf(B) || '', series: serTxt, year: season.year },
           { kicker: 'Title Game Preview', head: '{team} vs. {opp} For The {year} Crown' },
           '<p>The ' + season.year + ' championship is set: ' + who(A) + ' against ' + who(B) + '. ' +
-          (ser.a + ser.b + ser.t ? 'They split the all-time regular-season series ' + serTxt + (ser.a > ser.b ? ' in favor of ' + esc(T[A].team) : ser.b > ser.a ? ' in favor of ' + esc(T[B].team) : '') + '.' : 'They have never met in the regular season.') + '</p>', A);
+          (ser.a + ser.b + ser.t ? 'They split the all-time series ' + serTxt + (ser.a > ser.b ? ' in favor of ' + esc(T[A].team) : ser.b > ser.a ? ' in favor of ' + esc(T[B].team) : '') + '.' : 'They have never met.') + '</p>', A);
       }
     }
 
