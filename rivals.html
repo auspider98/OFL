@@ -443,7 +443,18 @@
   (function () {
     'use strict';
 
-    var REAL_PLAYOFF = { 'Semifinal': true, 'Championship': true };
+    /* Playoff games: Wild Card / Semifinal / Championship are "real" playoff meetings;
+       3rd Place, Toilet Bowl and other consolation games count in the record too, but not
+       as playoff meetings won. */
+    var REAL_PLAYOFF = { 'Wild Card': true, 'Semifinal': true, 'Championship': true };
+    function poType(g, roundLabel) {
+      var t = g.gameType || '';
+      if (/toilet|5th/i.test(t)) return 'Toilet Bowl';
+      if (/3rd|third/i.test(t)) return '3rd Place';
+      return t || roundLabel;
+    }
+    function isRealPO(g) { return g.type !== 'Regular Season' && !!REAL_PLAYOFF[g.type]; }
+    function isPO(g) { return g.type !== 'Regular Season'; }
     var FALLBACK_A = '#d94f4f', FALLBACK_B = '#4a90d9';
     var COLORS = null;   // set per render: { a: teamColors, b: teamColors }
 
@@ -497,11 +508,13 @@
               h: h.memberId, a: a.memberId, hs: hs, as: as_, ht: h.teamName || '', at: a.teamName || '' });
           });
         });
-        var p = s.playoffs || {};
-        [['semis', 'Semifinal', 100], ['finals', 'Championship', 101]].forEach(function (r) {
+        // Playoffs: finished seasons count every round; a season in progress only
+        // counts rounds switched to Round Complete in ofl-data.html
+        var p = s.playoffs || {}, done = s.playoffRoundsComplete || {};
+        [['wildcard', 'Wild Card', 99], ['semis', 'Semifinal', 100], ['consolation', 'Consolation', 101], ['finals', 'Championship', 102]].forEach(function (r) {
+          if (!s.isFinal && !done[r[0]]) return;
           (p[r[0]] || []).forEach(function (g) {
-            var type = g.gameType || r[1];
-            if (!REAL_PLAYOFF[type]) return;
+            var type = poType(g, r[1]);
             var hs = num(g.homeScore), as_ = num(g.awayScore);
             if (!g.homeMemberId || !g.awayMemberId || (!hs && !as_)) return;
             ALL_GAMES.push({ year: yr, week: null, order: r[2], type: type,
@@ -566,7 +579,7 @@
         if (g.winner === 'b' && (!r.bBig || g.margin > r.bBig.margin)) r.bBig = g;
         if (!r.closest || g.margin < r.closest.margin) r.closest = g;
         if (!r.shootout || (g.aScore + g.bScore) > (r.shootout.aScore + r.shootout.bScore)) r.shootout = g;
-        if (g.type !== 'Regular Season') {
+        if (isRealPO(g)) {
           if (g.winner === 'a') r.poA++; if (g.winner === 'b') r.poB++;
           if (g.type === 'Championship') { if (g.winner === 'a') r.titleA++; if (g.winner === 'b') r.titleB++; }
         }
@@ -585,7 +598,7 @@
       if (!r.n) return 0;
       var balance = 1 - Math.abs(r.aW - r.bW) / r.n;          // 1 = dead even
       var close = r.games.filter(function (g) { return g.margin < 10; }).length;
-      var po = r.games.filter(function (g) { return g.type !== 'Regular Season'; }).length;
+      var po = r.games.filter(isRealPO).length;
       var recent = r.games.filter(function (g) { return g.year >= (new Date().getFullYear() - 1); }).length;
       return balance * 45 + Math.min(r.n, 30) * 0.8 + close * 1.5 + po * 9 + recent * 1.2;
     }
@@ -788,10 +801,10 @@
 
         /* The big ones */
         var big = [];
-        r.games.filter(function (g) { return g.type !== 'Regular Season'; }).slice().reverse().forEach(function (g) {
-          big.push(gameCard(g, A, B, g.type === 'Championship' ? '★ Championship Game' : 'Playoff Semifinal', ''));
+        r.games.filter(isPO).slice().reverse().forEach(function (g) {
+          big.push(gameCard(g, A, B, g.type === 'Championship' ? '★ Championship Game' : (g.type === 'Semifinal' ? 'Playoff Semifinal' : g.type), ''));
         });
-        var shown = r.games.filter(function (g) { return g.type !== 'Regular Season'; });
+        var shown = r.games.filter(isPO);
         function sig(g, tag, note) {
           if (!g || shown.indexOf(g) !== -1) return;   // never show the same game twice
           shown.push(g); big.push(gameCard(g, A, B, tag, note));
@@ -821,15 +834,15 @@
         var years = yearsAsc.slice().reverse();   // newest season on top
 
         function dot(g) {
-          var lbl = g.type === 'Championship' ? 'F' : (g.type === 'Semifinal' ? 'S' : (g.week || ''));
+          var lbl = g.type === 'Championship' ? 'F' : (g.type === 'Semifinal' ? 'S' : (g.type === 'Wild Card' ? 'W' :
+            (g.type === 'Toilet Bowl' ? 'TB' : (g.type === '3rd Place' ? '3' : (isPO(g) ? 'C' : (g.week || ''))))));
           var t = g.year + (g.week ? ' Wk ' + g.week : ' ' + g.type) + ': ' + f1(g.aScore) + '–' + f1(g.bScore);
           return '<span class="rv-dot ' + g.winner + (g.type !== 'Regular Season' ? ' po' : '') + '" title="' + esc(t) + '">' + esc(lbl) + '</span>';
         }
         // Regular season by week first, playoffs last → playoff dots land on the outer end
         function seasonOrder(x, y) {
-          var px = x.type === 'Regular Season' ? 0 : (x.type === 'Semifinal' ? 1 : 2);
-          var py = y.type === 'Regular Season' ? 0 : (y.type === 'Semifinal' ? 1 : 2);
-          return px - py || (x.week || 0) - (y.week || 0);
+          function rank(g) { return g.type === 'Regular Season' ? 0 : (g.type === 'Wild Card' ? 1 : (g.type === 'Semifinal' ? 2 : (g.type === 'Championship' ? 4 : 3))); }
+          return rank(x) - rank(y) || (x.week || 0) - (y.week || 0);
         }
 
         html += '<p class="rv-heading">Season by Season</p><div class="rv-ledger rv-pop">' +
@@ -864,7 +877,7 @@
         ALL_PAIRS.slice(0, 8).map(function (p, i) {
           var cur = (p.a.id === state.a && p.b.id === state.b) || (p.a.id === state.b && p.b.id === state.a);
           var flames = ''; for (var k = 0; k < 5; k++) flames += '<i class="' + (k < p.flames ? 'on' : '') + '"></i>';
-          var po = p.r.games.filter(function (g) { return g.type !== 'Regular Season'; }).length;
+          var po = p.r.games.filter(isPO).length;
           return '<button class="rv-hot-card' + (cur ? ' is-current' : '') + '" data-a="' + esc(p.a.id) + '" data-b="' + esc(p.b.id) + '">' +
             '<span class="rv-hot-rank">' + (i + 1) + '</span>' +
             (p.a.logo ? '<img class="rv-hot-logo" src="' + esc(p.a.logo) + '" alt="" />' : '<span></span>') +
