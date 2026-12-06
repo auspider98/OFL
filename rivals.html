@@ -488,7 +488,7 @@
       (OFC.seasons || []).forEach(function (s) {
         var yr = parseInt(s.year, 10) || 0;
         (s.weeks || []).forEach(function (w) {
-          if (w.isComplete === false) return;
+          if (!w.isComplete) return;   // finished weeks only (a week in progress doesn't count)
           (w.games || []).forEach(function (g) {
             var h = g.home || {}, a = g.away || {};
             var hs = num(h.score), as_ = num(a.score);
