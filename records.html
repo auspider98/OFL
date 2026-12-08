@@ -578,9 +578,8 @@
         });
 
         // Playoff game records
-        // OFC has no Wild Card round (ofl-data.html hides it), so skip any stray entries there
         var po = s.playoffs || {};
-        var poRounds = league.name === 'OFC' ? ['semis','finals','consolation'] : ['wildcard','semis','finals','consolation'];
+        var poRounds = ['wildcard','semis','finals','consolation'];
         // Season in progress: only rounds switched to complete in ofl-data.html
         var poDone = s.playoffRoundsComplete || {};
         poRounds.forEach(function(roundKey) {
