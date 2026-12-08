@@ -374,7 +374,7 @@
 
       /* All-time series vs everyone they played this year */
       var series = Object.keys(opps).map(function (o) {
-        var r = N.seriesThrough(m, o, yr, K), g = r.a + r.b + r.t;
+        var r = N.seriesThrough(m, o, yr + 1, 0), g = r.a + r.b + r.t;
         return { id: o, a: r.a, b: r.b, t: r.t, g: g, diff: r.a - r.b, pct: g ? (r.a + r.t / 2) / g : 0.5, I: N.ofc.ident(o, (st.map[o] || {}).name) };
       }).filter(function (x) { return x.g >= 2; });
       var nem = series.slice().sort(function (a, b) { return a.pct - b.pct || a.diff - b.diff || b.g - a.g; })[0] || null;

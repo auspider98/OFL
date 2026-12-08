@@ -902,7 +902,7 @@
       return best;
     }
 
-    /* All-time OFC record between two members (regular season + real playoff games) */
+    /* All-time OFC record between two members (regular season + every playoff game) */
     function allTime(aId, bId) {
       var r = { a: 0, b: 0, t: 0 };
       if (!OFC) return r;
@@ -917,9 +917,11 @@
           });
         });
         var p = s.playoffs || {};
-        [['semis', 'Semifinal'], ['finals', 'Championship']].forEach(function (rd) {
-          (p[rd[0]] || []).forEach(function (g) {
-            if ((g.gameType || rd[1]) !== rd[1]) return;
+        var done = s.playoffRoundsComplete || {};
+        ['wildcard', 'semis', 'finals', 'consolation'].forEach(function (rd) {
+          // Season in progress: only rounds switched to complete in ofl-data.html
+          if (!s.isFinal && !done[rd]) return;
+          (p[rd] || []).forEach(function (g) {
             var hs = num(g.homeScore), as_ = num(g.awayScore);
             if (!hs && !as_) return;
             if (g.homeMemberId === aId && g.awayMemberId === bId) tally(hs, as_);
