@@ -9,6 +9,7 @@
   <script src="admin-config.js"></script>
   <script src="ofl-pin.js"></script>
   <script src="admin.js"></script>
+  <script src="ofl-data.js"></script>
 </head>
 <body class="admin-page-body">
   <div id="versionLockBanner" class="version-lock-banner" style="display:none;">
@@ -67,6 +68,7 @@
       <li><a href="#" class="drawer-link" id="drawerImport">Import Config</a></li>
       <li><a href="#" class="drawer-link" id="drawerExport">Export Config</a></li>
       <li><a href="#" class="drawer-link" id="drawerResetConfig">Reset to Config File</a></li>
+      <li><a href="#" class="drawer-link" id="drawerPreview">Preview My Changes</a></li>
     </ul>
     <div class="admin-drawer-footer">OFL Data Panel</div>
   </aside>
@@ -83,10 +85,32 @@
       <input type="file" id="importFileInput" accept=".js" style="display:none;" />
       <button class="btn" id="btnExport">Export Config</button>
       <button class="btn" id="btnResetConfig">Reset to Config File</button>
+      <button class="btn btn-primary" id="btnPreview">Preview</button>
     </div>
   </header>
 
+  <!-- Jump bar: search any spot in the editor (stays at the top while scrolling) -->
+  <div class="jump-bar" id="jumpBar">
+    <div class="jump-inner">
+      <input id="jumpInput" class="admin-input jump-input" type="search" placeholder="Jump to…  2024 week 7, evan, realtor" autocomplete="off" spellcheck="false" aria-label="Jump to a spot in the editor" />
+      <span class="jump-key" aria-hidden="true">/</span>
+      <div class="jump-results" id="jumpResults" hidden></div>
+    </div>
+  </div>
+
   <main class="admin-body">
+
+    <!-- ══════════════════════════════════════════════════════
+         TOP-LEVEL: COMMISSIONER'S DESK (default open)
+         Filled in by renderDesk(). OFC only for now.
+    ══════════════════════════════════════════════════════════ -->
+    <section class="admin-section admin-top-section desk-section" id="deskSection">
+      <div class="admin-section-header">
+        <span class="admin-section-label">Commissioner&rsquo;s Desk</span>
+        <span class="admin-section-toggle">&#x25BC;</span>
+      </div>
+      <div class="admin-section-body" id="deskBody"></div>
+    </section>
 
 
 
@@ -126,6 +150,25 @@
 
   </main>
 </div><!-- /adminPage -->
+
+<!-- ══════════════════════════════════════════════════════════
+     PREVIEW MY CHANGES — real site pages running on the editor's data
+══════════════════════════════════════════════════════════ -->
+<div class="pv-overlay" id="previewPanel" hidden>
+  <div class="pv-bar">
+    <span class="pv-badge">Preview &middot; not live</span>
+    <select class="admin-input pv-page" id="pvPage" aria-label="Page to preview"></select>
+    <div class="pv-size" id="pvSize">
+      <button type="button" class="btn btn-sm" data-size="phone">Phone</button>
+      <button type="button" class="btn btn-sm" data-size="full">Full</button>
+    </div>
+    <button type="button" class="btn btn-sm btn-primary" id="pvRefresh">Refresh</button>
+    <button type="button" class="btn btn-sm" id="pvClose">Close</button>
+  </div>
+  <div class="pv-stage" id="pvStage">
+    <iframe class="pv-frame" id="pvFrame" title="Site preview"></iframe>
+  </div>
+</div>
 
 <!-- ══════════════════════════════════════════════════════════
      EXPORT MODAL
@@ -290,6 +333,269 @@
   from { transform: translateY(0); }
   to   { transform: translateY(-8px); }
 }
+
+/* ── Commissioner's Desk ──────────────────────────────── */
+.desk-section > .admin-section-body { gap: 1.4rem; }
+.desk-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.3rem 1rem;
+}
+.desk-league {
+  font-family: var(--font-display);
+  font-size: 1.7rem;
+  font-weight: 300;
+  line-height: 1;
+  color: var(--accent);
+}
+.desk-stage {
+  font-family: var(--font-body);
+  font-size: 0.62rem;
+  letter-spacing: 0.35em;
+  text-transform: uppercase;
+  color: var(--accent-dim);
+}
+.desk-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+.desk-group-label {
+  font-family: var(--font-body);
+  font-size: 0.55rem;
+  letter-spacing: 0.4em;
+  text-transform: uppercase;
+  color: var(--accent-dim);
+  opacity: 0.6;
+}
+.desk-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 0.8rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--drawer-border);
+  background: rgba(255,255,255,0.02);
+}
+.desk-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--accent);
+}
+.desk-item--warn { border-color: rgba(240,192,64,0.3); }
+.desk-item--warn .desk-dot { background: #f0c040; }
+.desk-item--ok .desk-dot { background: rgba(100,200,100,0.8); }
+.desk-item-text {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.desk-item-title {
+  font-family: var(--font-body);
+  font-size: 0.82rem;
+  letter-spacing: 0.04em;
+  color: var(--accent);
+}
+.desk-item-hint {
+  font-family: var(--font-body);
+  font-size: 0.66rem;
+  letter-spacing: 0.03em;
+  line-height: 1.45;
+  color: var(--accent-dim);
+  margin-top: 0.15rem;
+}
+.desk-item-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+/* ── Preview my changes ─────────────────────────────────── */
+.pv-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 7000;
+  display: flex;
+  flex-direction: column;
+  background: #050505;
+}
+.pv-overlay[hidden] { display: none; }
+.pv-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.6rem;
+  padding: 0.6rem 1rem;
+  border-bottom: 1px solid rgba(240,192,64,0.35);
+  background: #0d0d0d;
+}
+.pv-badge {
+  font-family: var(--font-body);
+  font-size: 0.55rem;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: #f0c040;
+  border: 1px solid rgba(240,192,64,0.5);
+  padding: 0.3rem 0.6rem;
+  white-space: nowrap;
+}
+.pv-page { flex: 1 1 180px; width: auto; min-width: 0; padding: 0.45rem 0.8rem; font-size: 0.8rem; }
+.pv-size { display: flex; gap: 0.3rem; }
+.pv-size .btn.is-on { color: var(--accent); border-color: var(--accent); }
+.pv-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  justify-content: center;
+  overflow: auto;
+  background: #050505;
+}
+.pv-frame {
+  width: 100%;
+  height: 100%;
+  border: none;
+  background: #0a0a0a;
+}
+.pv-stage.is-phone { padding: 0.8rem 0; }
+.pv-stage.is-phone .pv-frame {
+  width: 412px;
+  max-width: 100%;
+  border: 1px solid rgba(232,232,232,0.15);
+  border-radius: 10px;
+}
+@media (max-width: 600px) {
+  .pv-size { display: none; }
+  .pv-bar { padding: 0.5rem 0.7rem; }
+}
+
+/* ── Jump bar ─────────────────────────────────────────── */
+.jump-bar {
+  position: sticky;
+  top: 54px;
+  z-index: 90;
+  background: rgba(10,10,10,0.96);
+  border-bottom: 1px solid var(--drawer-border);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+.jump-inner {
+  position: relative;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 0.6rem 2.4rem;
+}
+.jump-input {
+  padding-right: 2.6rem;
+}
+.jump-input::-webkit-search-cancel-button { -webkit-appearance: none; }
+.jump-key {
+  position: absolute;
+  right: 3.1rem;
+  top: 50%;
+  transform: translateY(-50%);
+  font-family: var(--font-body);
+  font-size: 0.65rem;
+  color: var(--accent-dim);
+  border: 1px solid var(--drawer-border);
+  padding: 0.05rem 0.4rem;
+  pointer-events: none;
+}
+.jump-results {
+  position: absolute;
+  left: 2.4rem;
+  right: 2.4rem;
+  top: calc(100% - 0.35rem);
+  max-height: 60vh;
+  overflow-y: auto;
+  background: #111;
+  border: 1px solid rgba(232,232,232,0.15);
+  box-shadow: 0 12px 30px rgba(0,0,0,0.6);
+}
+.jump-results[hidden] { display: none; }
+.jump-head, .jump-empty {
+  padding: 0.6rem 1rem;
+  font-family: var(--font-body);
+  font-size: 0.58rem;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--accent-dim);
+}
+.jump-empty { letter-spacing: 0.05em; text-transform: none; font-size: 0.72rem; line-height: 1.5; }
+.jump-empty b { color: var(--accent); font-weight: 400; }
+.jump-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 0.7rem 1rem;
+  background: transparent;
+  border: none;
+  border-top: 1px solid rgba(232,232,232,0.05);
+  font-family: var(--font-body);
+  font-size: 0.82rem;
+  letter-spacing: 0.03em;
+  color: var(--accent);
+  cursor: pointer;
+}
+.jump-item:hover, .jump-item.is-active { background: rgba(232,232,232,0.07); }
+.jump-path { color: var(--accent-dim); }
+.jump-last { color: var(--accent); }
+@media (max-width: 600px) {
+  .jump-inner { padding: 0.5rem 1.4rem; }
+  .jump-results { left: 1.4rem; right: 1.4rem; }
+  .jump-key { display: none; }
+}
+
+.desk-tag {
+  display: inline-block;
+  margin-left: 0.5rem;
+  padding: 0.1rem 0.5rem;
+  font-size: 0.5rem;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  vertical-align: middle;
+  color: rgba(100,200,100,0.9);
+  border: 1px solid rgba(100,200,100,0.45);
+}
+.desk-pass {
+  font-family: var(--font-body);
+  font-size: 0.62rem;
+  letter-spacing: 0.08em;
+  line-height: 1.7;
+  color: rgba(100,200,100,0.75);
+}
+.desk-flash { animation: deskFlash 2.2s ease; }
+
+/* Message with an Undo button (restore points) */
+.admin-toast.has-undo {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  white-space: normal;
+  width: max-content;
+  max-width: calc(100vw - 2rem);
+}
+.toast-undo {
+  flex-shrink: 0;
+  font-family: var(--font-body);
+  font-size: 0.6rem;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: #f0c040;
+  background: transparent;
+  border: 1px solid rgba(240,192,64,0.5);
+  padding: 0.4rem 0.8rem;
+  cursor: pointer;
+}
+@keyframes deskFlash {
+  0%, 55% { box-shadow: 0 0 0 2px rgba(240,192,64,0.85), 0 0 18px rgba(240,192,64,0.35); }
+  100%    { box-shadow: none; }
+}
+@media (max-width: 600px) {
+  .desk-item-actions { width: 100%; }
+  .desk-item-actions .btn { flex: 1 1 auto; }
+}
 </style>
 <script src="sound.js"></script>
 <script src="menu.js"></script>
@@ -387,6 +693,11 @@ document.addEventListener('DOMContentLoaded', function () {
       return;
     }
 
+    /* Live ofl-data.js as loaded by the page, kept untouched for the Commissioner's Desk */
+    var LIVE_DATA = (window.OFL_DATA && typeof window.OFL_DATA === 'object')
+      ? JSON.parse(JSON.stringify({ masterRoster: window.OFL_DATA.masterRoster || [], leagueData: window.OFL_DATA.leagueData || [] }))
+      : null;
+
     // Initialize from localStorage if available, otherwise fall back to deployed config
     var _savedData = localStorage.getItem('ofc_data_config');
     var workingConfig;
@@ -418,6 +729,7 @@ document.addEventListener('DOMContentLoaded', function () {
     var toastTimer;
     function showToast(msg, duration) {
       clearTimeout(toastTimer);
+      toast.classList.remove('has-undo');
       toast.textContent = msg;
       toast.classList.add('visible');
       toastTimer = setTimeout(function () { toast.classList.remove('visible'); }, duration || 2400);
@@ -450,6 +762,8 @@ document.addEventListener('DOMContentLoaded', function () {
         saveBtn.textContent = 'Save Changes \u25CF';
       }
       autoSave();
+      scheduleDesk();
+      if (Date.now() - histLastAuto > HIST_AUTO_MS) { histLastAuto = Date.now(); historySave('Autosave (every 30 minutes)'); }
     }
 
     function markClean() {
@@ -458,6 +772,7 @@ document.addEventListener('DOMContentLoaded', function () {
       exportBtn.classList.remove('btn-export-dirty');
       saveBtn.classList.remove('btn-primary');
       saveBtn.textContent = 'Save Changes';
+      scheduleDesk();
     }
 
     /* ── Auto-save ────────────────────────────────────────── */
@@ -492,9 +807,14 @@ document.addEventListener('DOMContentLoaded', function () {
         'Reset to Config File',
         'This will clear all unsaved changes and local data, then reload the page from the deployed admin-config.js file. Any changes not exported will be lost.',
         function () {
-          localStorage.removeItem('ofc_data_config');
-          localStorage.removeItem('ofc_engine_version');
-          window.location.reload();
+          var snap = historySave('Before Reset to Config File');
+          var go = function () {
+            localStorage.removeItem('ofc_data_config');
+            localStorage.removeItem('ofc_engine_version');
+            window.location.reload();
+          };
+          snap.done.then(go, go);
+          setTimeout(go, 3000);
         }
       );
     }
@@ -995,6 +1315,7 @@ document.addEventListener('DOMContentLoaded', function () {
         var section = document.createElement('section');
         section.className = 'admin-section admin-nested-section is-collapsed admin-member-section' +
           (member.active === false ? ' member-inactive' : '');
+        section.setAttribute('data-mid', member.id);   // Jump bar hook
 
         section.innerHTML =
           '<div class="admin-section-header">' +
@@ -1060,7 +1381,9 @@ document.addEventListener('DOMContentLoaded', function () {
         });
         section.querySelector('.member-del').addEventListener('click', function () {
           showConfirm('Remove Member', 'Remove '+esc(member.name)+'? This cannot be undone.', function () {
+            var snap = historySave('Before removing ' + (member.name || 'a member'));
             roster.splice(mIdx, 1); renderRosterList(); markDirty();
+            showUndoToast('\u2713  Removed ' + (member.name || 'member'), snap);
           });
         });
 
@@ -1137,7 +1460,9 @@ document.addEventListener('DOMContentLoaded', function () {
 
       leagueSection.querySelector('.league-del').addEventListener('click', function () {
         showConfirm('Remove League', 'Remove '+esc(league.name)+'? All season data will be lost.', function () {
+          var snap = historySave('Before removing the ' + (league.name || '') + ' league');
           workingConfig.leagueData.splice(lgIdx, 1); renderLeagueDataList(); markDirty();
+          showUndoToast('\u2713  Removed ' + (league.name || 'league'), snap);
         });
       });
 
@@ -1740,11 +2065,14 @@ document.addEventListener('DOMContentLoaded', function () {
       if (!season.roster) season.roster = [];
 
       /* ── Derive champion/runner-up from standings ─────────
-         Called after any standings change so data stays live. */
+         Called after any standings change so data stays live.
+         OFC's current season has no champion or runner-up until
+         Season Complete is on. */
       function deriveFromStandings() {
         var st = season.standings || [];
         var first  = st[0], second = st[1], last = st[st.length - 1];
-        if (first) {
+        var noTitleYet = league.name === 'OFC' && league.currentSeasonId === season.id && season.isFinal !== true;
+        if (first && !noTitleYet) {
           season.championMemberId  = first.memberId  || '';
           season.championName      = first.owner      || '';
           season.championTeamName  = first.teamName   || first.bracketName || '';
@@ -1752,7 +2080,7 @@ document.addEventListener('DOMContentLoaded', function () {
         } else {
           season.championMemberId = season.championName = season.championTeamName = season.record = '';
         }
-        if (second) {
+        if (second && !noTitleYet) {
           season.runnerUpMemberId  = second.memberId  || '';
           season.runnerUpName      = second.owner      || '';
           season.runnerUpTeamName  = second.teamName   || second.bracketName || '';
@@ -2020,11 +2348,13 @@ document.addEventListener('DOMContentLoaded', function () {
 
       panel.querySelector('.season-del').addEventListener('click', function () {
         showConfirm('Remove Season', 'Remove the '+esc(season.year)+' season? All data will be lost.', function () {
+          var snap = historySave('Before removing ' + (league.name || '') + ' ' + (season.year || ''));
           league.seasons.splice(sIdx, 1);
           if (league.currentSeasonId === season.id) {
             league.currentSeasonId = league.seasons.length ? league.seasons[0].id : '';
           }
           onRerender(); markDirty();
+          showUndoToast('\u2713  Removed ' + (league.name || '') + ' ' + (season.year || ''), snap);
         });
       });
 
@@ -2119,6 +2449,7 @@ document.addEventListener('DOMContentLoaded', function () {
           if (season.isFinal === undefined) season.isFinal = false;
           var finalRow = document.createElement('div');
           finalRow.className = 'field-row season-final-row';
+          finalRow.setAttribute('data-desk', 'final');   // Commissioner's Desk hook
           finalRow.innerHTML =
             '<div class="field-label">Season Complete' +
               '<span class="field-hint">Unlocks Champion, Awards &amp; Story on the league page</span>' +
@@ -2128,8 +2459,9 @@ document.addEventListener('DOMContentLoaded', function () {
               '<span class="toggle-track"></span>' +
             '</label>';
           finalRow.querySelector('.s-is-final').addEventListener('change', function () {
+            if (this.checked) historyNote(historySave('Before marking ' + (league.name || '') + ' ' + (season.year || '') + ' complete'), 'Marked ' + (league.name || '') + ' ' + (season.year || '') + ' complete');
             season.isFinal = this.checked;
-            if (this.checked) deriveFromStandings();
+            if (this.checked || league.name === 'OFC') deriveFromStandings();
             markDirty();
           });
           sec.appendChild(finalRow);
@@ -2624,6 +2956,7 @@ document.addEventListener('DOMContentLoaded', function () {
           addWeekBtn.className = 'btn btn-sm';
           addWeekBtn.style.marginTop = '0.5rem';
           addWeekBtn.textContent = '+ Add Week';
+          addWeekBtn.setAttribute('data-desk', 'add-week');   // Commissioner's Desk hook
           sec.appendChild(addWeekBtn);
 
           _weekRenderers[(league.id||'') + '_' + (season.year||'')] = function() { renderWeeks(); };
@@ -2635,6 +2968,7 @@ document.addEventListener('DOMContentLoaded', function () {
               var wkSection = document.createElement('section');
               wkSection.className = 'admin-section admin-nested-section is-collapsed admin-deep-section';
               wkSection.style.marginBottom = '0.4rem';
+              wkSection.setAttribute('data-desk', 'wk-' + (wk.weekNumber || wkIdx + 1));   // Commissioner's Desk hook
 
               var wkHeader = document.createElement('div');
               wkHeader.className = 'admin-section-header';
@@ -2645,9 +2979,12 @@ document.addEventListener('DOMContentLoaded', function () {
               wkHeader.querySelector('.wk-del').addEventListener('click', function (e) {
                 e.stopPropagation();
                 showConfirm('Remove Week', 'Remove Week ' + (wk.weekNumber || wkIdx + 1) + '? All game data will be lost.', function () {
+                  var wkLabel = 'Week ' + (wk.weekNumber || wkIdx + 1) + ' (' + (league.name || '') + ' ' + (season.year || '') + ')';
+                  var snap = historySave('Before removing ' + wkLabel);
                   season.weeks.splice(wkIdx, 1);
                   season.weeks.forEach(function (w, i) { w.weekNumber = i + 1; });
                   deriveFromStandings(); renderWeeks(); markDirty();
+                  showUndoToast('\u2713  Removed ' + wkLabel, snap);
                 });
               });
               wkSection.appendChild(wkHeader);
@@ -2897,6 +3234,7 @@ document.addEventListener('DOMContentLoaded', function () {
             if (!season.playoffs[round.key]) season.playoffs[round.key] = [window.PlayoffEngine.emptyMatchup()];
             var roundEl = document.createElement('div');
             roundEl.className = 'playoff-round';
+            roundEl.setAttribute('data-desk', 'po-' + round.key);   // Commissioner's Desk hook
             roundEl.innerHTML = '<div class="admin-subsection-label playoff-round-label">'+esc(round.label)+'</div>';
 
             /* ── Round Complete toggle (football) ──
@@ -3341,6 +3679,7 @@ document.addEventListener('DOMContentLoaded', function () {
     function buildNestedSection(title, startOpen, builderFn) {
       var section = document.createElement('section');
       section.className = 'admin-section admin-nested-section is-collapsed admin-deep-section';
+      section.setAttribute('data-desk-sec', title);   // Commissioner's Desk hook
       section.innerHTML =
         '<div class="admin-section-header">' +
           '<span class="admin-section-label">'+esc(title)+'</span>' +
@@ -3427,6 +3766,7 @@ document.addEventListener('DOMContentLoaded', function () {
             if (!brcLeague) throw new Error('League "' + brcImport.leagueId + '" not found. Import ofl-data.js first.');
             var brcSeason = (brcLeague.seasons || []).find(function (s) { return String(s.year) === String(brcImport.year); });
             if (!brcSeason) throw new Error('No ' + brcImport.year + ' season found in league ' + brcImport.leagueId + '. Check the year in the import file.');
+            var snapBrc = historySave('Before BRC scores import (' + brcImport.year + ')');
             var matched = 0, unmatched = [];
             (brcImport.entries || []).forEach(function (entry) {
               var row = (brcSeason.standings || []).find(function (r) { return r.memberId === entry.memberId; });
@@ -3462,7 +3802,7 @@ document.addEventListener('DOMContentLoaded', function () {
             populateAllFields(); markClean();
             var msg = '✓  BRC scores imported — ' + matched + ' brackets updated for ' + brcImport.year;
             if (unmatched.length) msg += ' (⚠ ' + unmatched.length + ' unmatched: ' + unmatched.join(', ') + ')';
-            showToast(msg, unmatched.length ? 5000 : 3000);
+            if (unmatched.length) showToast(msg, 5000); else showUndoToast(msg, snapBrc);
             return;
           }
 
@@ -3474,6 +3814,7 @@ document.addEventListener('DOMContentLoaded', function () {
             if (!wLeague) throw new Error('No league found with id "' + wLeagueId + '".');
             var wSeason = (wLeague.seasons || []).find(function(s){ return String(s.year) === wYear; });
             if (!wSeason) throw new Error('No season found for ' + wLeagueId + ' year ' + wYear + '.');
+            var snapWk = historySave('Before Week ' + wData.weekNumber + ' import (' + (wLeague.name || wLeagueId) + ' ' + wYear + ')');
             if (!wSeason.weeks) wSeason.weeks = [];
             var wIdx = wSeason.weeks.findIndex(function(w){ return w.weekNumber === wData.weekNumber; });
             if (wIdx >= 0) wSeason.weeks[wIdx] = wData;
@@ -3484,7 +3825,7 @@ document.addEventListener('DOMContentLoaded', function () {
             var _wr = _weekRenderers[(wLeagueId||'') + '_' + (wYear||'')];
             if (_wr) _wr();
             markDirty();
-            showToast('\u2713  Week ' + wData.weekNumber + ' imported \u2014 ' + (wData.games||[]).length + ' games written to ' + wLeagueId + ' ' + wYear);
+            showUndoToast('\u2713  Week ' + wData.weekNumber + ' imported \u2014 ' + (wData.games||[]).length + ' games written to ' + wLeagueId + ' ' + wYear, snapWk);
             return;
           }
 
@@ -3496,12 +3837,13 @@ document.addEventListener('DOMContentLoaded', function () {
             if (!league) throw new Error('No league found with id "' + leagueId + '".');
             var season = (league.seasons || []).find(function(s){ return String(s.year) === year; });
             if (!season) throw new Error('No season found for ' + leagueId + ' year ' + year + '.');
+            var snapWks = historySave('Before all-weeks import (' + (league.name || leagueId) + ' ' + year + ')');
             season.weeks = weeks;
             localStorage.setItem('ofc_data_config', JSON.stringify(workingConfig));
             var _wr2 = _weekRenderers[(leagueId||'') + '_' + (year||'')];
             if (_wr2) _wr2();
             markDirty();
-            showToast('\u2713  Weeks imported \u2014 ' + weeks.length + ' weeks written to ' + leagueId + ' ' + year);
+            showUndoToast('\u2713  Weeks imported \u2014 ' + weeks.length + ' weeks written to ' + leagueId + ' ' + year, snapWks);
             return;
           }
 
@@ -3517,6 +3859,7 @@ document.addEventListener('DOMContentLoaded', function () {
           }
           if (!parsed) throw new Error('Could not find roster/league data. Import either ofl-data.js, admin-config.js, or a BRC standings import file.');
 
+          var snapImp = historySave('Before importing ' + source);
           if (parsed.masterRoster) workingConfig.masterRoster = parsed.masterRoster;
           if (parsed.leagueData)   workingConfig.leagueData   = parsed.leagueData;
           localStorage.setItem('ofc_data_config', JSON.stringify(workingConfig));
@@ -3525,8 +3868,9 @@ document.addEventListener('DOMContentLoaded', function () {
             window.SITE_CONFIG.leagueData   = workingConfig.leagueData;
           }
           populateAllFields(); markClean(); unlockVersion();
-          cleanOfcWildcards();
-          showToast('\u2713  Imported from ' + source + ' \u2014 ' + (workingConfig.masterRoster||[]).length + ' members, ' + (workingConfig.leagueData||[]).length + ' leagues');
+          var wcRemoved = cleanOfcWildcards();
+          if (clearActiveOfcChampion(wcRemoved ? 9000 : 2600)) populateAllFields();
+          showUndoToast('\u2713  Imported from ' + source + ' \u2014 ' + (workingConfig.masterRoster||[]).length + ' members, ' + (workingConfig.leagueData||[]).length + ' leagues', snapImp);
         } catch (err) {
           showToast('\u2717  Import failed: ' + err.message, 5000);
         }
@@ -3646,7 +3990,7 @@ document.addEventListener('DOMContentLoaded', function () {
     document.getElementById('btnCopyExport').addEventListener('click', function () {
       var ta = document.getElementById('exportCode');
       ta.select();
-      try { document.execCommand('copy'); showToast('\u2713  Copied to clipboard'); }
+      try { document.execCommand('copy'); showToast('\u2713  Copied to clipboard'); deskMarkExported(); historySave('Exported (copied)'); }
       catch (e) { showToast('Copy manually (Ctrl/Cmd+C)', 4000); }
     });
     document.getElementById('btnDownloadExport').addEventListener('click', function () {
@@ -3656,7 +4000,7 @@ document.addEventListener('DOMContentLoaded', function () {
       var a    = document.createElement('a');
       a.href = url; a.download = 'ofl-data.js';
       document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
-      showToast('\u2713  admin-config.js downloaded'); markClean(); exportModal.classList.remove('visible');
+      showToast('\u2713  admin-config.js downloaded'); deskMarkExported(); historySave('Exported (downloaded)'); markClean(); exportModal.classList.remove('visible');
     });
 
     /* ── Confirm modal ────────────────────────────────────── */
@@ -3735,11 +4079,1073 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     /* ══════════════════════════════════════════════════════
+       CLEANUP: early OFC champion / runner-up
+       Clears names filled in before the current OFC season was
+       marked complete. Does nothing once they're blank.
+    ══════════════════════════════════════════════════════ */
+    function clearActiveOfcChampion(toastDelay) {
+      var cleared = [];
+      var keys = ['championMemberId', 'championName', 'championTeamName', 'record',
+                  'runnerUpMemberId', 'runnerUpName', 'runnerUpTeamName'];
+      (workingConfig.leagueData || []).forEach(function (lg) {
+        if (lg.name !== 'OFC') return;
+        var seasons = lg.seasons || [];
+        var currentId = lg.currentSeasonId || (seasons[0] && seasons[0].id);
+        seasons.forEach(function (ssn) {
+          if (ssn.id !== currentId || ssn.isFinal === true) return;
+          if (!keys.some(function (k) { return ssn[k]; })) return;
+          keys.forEach(function (k) { if (ssn[k]) ssn[k] = ''; });
+          cleared.push(ssn.year);
+        });
+      });
+      if (cleared.length) {
+        markDirty();
+        setTimeout(function () {
+          showToast('\u2713  Cleared early champion and runner-up (' + cleared.join(', ') + ') \u2014 Export Config to save', 6000);
+        }, toastDelay || 2600);
+      }
+      return cleared.length;
+    }
+
+    /* ══════════════════════════════════════════════════════
+       COMMISSIONER'S DESK (OFC)
+       Season status, what's next, data checks and live-data status.
+       Its buttons drive the editor's own controls (tagged with
+       data-desk / data-desk-sec), so every change runs the same
+       code as doing it by hand.
+    ══════════════════════════════════════════════════════ */
+    var DESK_SYNC_KEY = 'ofc_data_sync';   // { liveSeen: hash, exported: hash }
+    var deskTimer, deskHandlers = [], deskLiveCache = null;
+
+    function scheduleDesk() {
+      clearTimeout(deskTimer);
+      deskTimer = setTimeout(renderDesk, 600);
+    }
+
+    function deskNum(v) { return parseFloat(v) || 0; }
+
+    /* Normalized copy for comparing data: blanks, zeros and false drop out,
+       numbers compare by value, keys are sorted. The editor fills in empty
+       defaults as it draws, so those never count as changes. */
+    function deskNorm(v) {
+      if (v === null || v === undefined || v === '' || v === false || v === 0) return undefined;
+      if (typeof v === 'number') return String(v);
+      if (typeof v === 'string') {
+        var t = v.trim();
+        if (t === '') return undefined;
+        if (/^-?\d+(\.\d+)?$/.test(t)) { var n = parseFloat(t); return n === 0 ? undefined : String(n); }
+        return v;
+      }
+      if (Array.isArray(v)) {
+        var arr = v.map(deskNorm);
+        if (!arr.some(function (x) { return x !== undefined; })) return undefined;
+        return arr.map(function (x) { return x === undefined ? null : x; });
+      }
+      if (typeof v === 'object') {
+        var o = {}, any = false;
+        Object.keys(v).sort().forEach(function (k) {
+          // The editor copies teamName into "team" when it draws an award; that copy isn't a change
+          if (k === 'team' && v.teamName !== undefined && v.team === v.teamName) return;
+          var x = deskNorm(v[k]);
+          if (x !== undefined) { o[k] = x; any = true; }
+        });
+        return any ? o : undefined;
+      }
+      return v;
+    }
+
+    /* Split the data into named areas (roster, each league's settings, each season) */
+    function deskAreas(data) {
+      var out = {};
+      out.roster = { label: 'Master Roster', sig: JSON.stringify(deskNorm(data.masterRoster) || null) };
+      (data.leagueData || []).forEach(function (lg) {
+        var settings = {};
+        Object.keys(lg).forEach(function (k) { if (k !== 'seasons') settings[k] = lg[k]; });
+        out['lg:' + lg.id] = { label: (lg.name || 'League') + ' settings', sig: JSON.stringify(deskNorm(settings) || null) };
+        (lg.seasons || []).forEach(function (ssn) {
+          out['ss:' + lg.id + ':' + ssn.id] = { label: (lg.name || 'League') + ' ' + (ssn.year || '?'), sig: JSON.stringify(deskNorm(ssn) || null) };
+        });
+      });
+      return out;
+    }
+
+    function deskHash(areas) {
+      var h = 5381;
+      Object.keys(areas).sort().forEach(function (k) {
+        var str = k + '=' + areas[k].sig + ';';
+        for (var i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0;
+      });
+      return String(h >>> 0);
+    }
+
+    function deskDiff(a, b) {
+      var labels = [];
+      Object.keys(a).forEach(function (k) { if (!b[k] || b[k].sig !== a[k].sig) labels.push(a[k].label); });
+      Object.keys(b).forEach(function (k) { if (!a[k]) labels.push(b[k].label + ' (removed)'); });
+      return labels;
+    }
+
+    function deskLive() {
+      if (!LIVE_DATA) return null;
+      if (!deskLiveCache) {
+        var copy = JSON.parse(JSON.stringify(LIVE_DATA));
+        copy.masterRoster.forEach(function (m) { MemberFactory.migrate(m); });
+        copy.leagueData.forEach(function (lg) { migrateLeague(lg); });
+        var areas = deskAreas(copy);
+        deskLiveCache = { areas: areas, hash: deskHash(areas) };
+      }
+      return deskLiveCache;
+    }
+
+    function deskMeta() {
+      try { return JSON.parse(localStorage.getItem(DESK_SYNC_KEY)) || {}; } catch (e) { return {}; }
+    }
+    function deskSaveMeta(m) {
+      try { localStorage.setItem(DESK_SYNC_KEY, JSON.stringify(m)); } catch (e) { /* ignore */ }
+    }
+    function deskMarkExported() {
+      var m = deskMeta();
+      m.exported = deskHash(deskAreas(workingConfig));
+      deskSaveMeta(m);
+      scheduleDesk();
+    }
+
+    /* Compare this browser's copy with the live file */
+    function deskSyncState() {
+      var live = deskLive();
+      if (!live) return { state: 'nolive', diff: [] };
+      var mine = deskAreas(workingConfig);
+      var diff = deskDiff(mine, live.areas);
+      var meta = deskMeta();
+      if (!diff.length) {
+        if (meta.liveSeen !== live.hash) { meta.liveSeen = live.hash; deskSaveMeta(meta); }
+        return { state: 'synced', diff: diff };
+      }
+      if (meta.exported && meta.exported === deskHash(mine)) return { state: 'exported', diff: diff };
+      if (meta.liveSeen === live.hash) return { state: 'changed', diff: diff };
+      return { state: meta.liveSeen ? 'livenewer' : 'differs', diff: diff };
+    }
+
+    function deskLoadLive() {
+      if (!LIVE_DATA) return;
+      showConfirm('Load Live Data',
+        'Replace the data in this browser with the live ofl-data.js from the site? Changes you haven\'t exported will be lost.',
+        function () {
+          var snapLive = historySave('Before loading live data');
+          var copy = JSON.parse(JSON.stringify(LIVE_DATA));
+          workingConfig.masterRoster = copy.masterRoster;
+          workingConfig.leagueData   = copy.leagueData;
+          workingConfig.masterRoster.forEach(function (m) { MemberFactory.migrate(m); });
+          workingConfig.leagueData.forEach(function (lg) { migrateLeague(lg); });
+          localStorage.setItem('ofc_data_config', JSON.stringify(workingConfig));
+          window.SITE_CONFIG = JSON.parse(JSON.stringify(workingConfig));
+          var m = deskMeta(); m.liveSeen = deskLive().hash; delete m.exported; deskSaveMeta(m);
+          populateAllFields(); markClean();
+          var wcRemoved = cleanOfcWildcards();
+          if (clearActiveOfcChampion(wcRemoved ? 9000 : 2600)) populateAllFields();
+          showUndoToast('✓  Loaded live ofl-data.js', snapLive);
+          renderDesk();
+        });
+    }
+
+    /* ── Finding and opening spots in the editor ── */
+    function deskQ(v) { return (window.CSS && CSS.escape) ? CSS.escape(v) : String(v).replace(/"/g, '\\"'); }
+    function deskLeaguePanel(lg) {
+      return document.querySelector('.admin-league-panel[data-lgid="' + deskQ(lg.id) + '"]');
+    }
+    function deskFind(lg, ssn, sel) {
+      var panel = deskLeaguePanel(lg);
+      if (!panel) return null;
+      if (ssn) panel = panel.querySelector('.admin-season-panel[data-sid="' + deskQ(ssn.id) + '"]');
+      return panel ? panel.querySelector(sel) : null;
+    }
+    function deskReveal(el) {
+      if (!el) { showToast('Couldn’t find that spot in the editor', 3000); return; }
+      for (var n = el; n && n !== document.body; n = n.parentElement) {
+        if (n.classList && n.classList.contains('admin-section')) n.classList.remove('is-collapsed');
+      }
+      setTimeout(function () {
+        // Land the spot's top just under the top bar and Jump bar (tall sections no longer start off-screen)
+        var nav = document.querySelector('#adminPage .topnav'), jb = document.getElementById('jumpBar');
+        var offset = (nav ? nav.offsetHeight : 0) + (jb ? jb.offsetHeight : 0) + 12;
+        window.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + window.pageYOffset - offset), behavior: 'smooth' });
+        el.classList.remove('desk-flash');
+        void el.offsetWidth;
+        el.classList.add('desk-flash');
+        setTimeout(function () { el.classList.remove('desk-flash'); }, 2300);
+      }, 450);
+    }
+    function deskSwitchOn(el, sel) {
+      var cb = el && el.querySelector(sel);
+      if (!cb) { showToast('Couldn’t find that switch in the editor', 3000); return false; }
+      if (!cb.checked) {
+        cb.checked = true;
+        cb.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      return true;
+    }
+
+    /* ── Building the desk ── */
+    var DESK_ROUNDS = [
+      { key: 'semis',       label: 'Semifinals' },
+      { key: 'finals',      label: 'Championship' },
+      { key: 'consolation', label: 'Consolation / Toilet Bowl' }
+    ];
+
+    function deskWeekScored(w) {
+      return (w.games || []).some(function (g) { return deskNum((g.home || {}).score) || deskNum((g.away || {}).score); });
+    }
+    function deskWeekBlank(w) {
+      return (w.games || []).some(function (g) {
+        var h = g.home || {}, a = g.away || {};
+        return !h.memberId || !a.memberId || !deskNum(h.score) || !deskNum(a.score);
+      });
+    }
+    function deskRealGames(list) {
+      return (list || []).filter(function (g) { return g && (g.homeMemberId || g.awayMemberId); });
+    }
+
+    /* ── Leftover results for deleted custom awards ──
+       A row is a leftover only when its customAwardId is not in that
+       league's customAwards list (the list shown under Award Names).
+       Rows for any listed award are never touched, even blank ones. */
+    function deskOrphans() {
+      var out = { rows: 0, leagues: [] };
+      (workingConfig.leagueData || []).forEach(function (lg) {
+        var ids = (lg.customAwards || []).map(function (a) { return a.id; });
+        var info = { lg: lg, name: lg.name || 'League', years: [], filled: 0, rows: 0 };
+        (lg.seasons || []).forEach(function (x) {
+          var o = (x.customStats || []).filter(function (cs) { return cs && cs.customAwardId && ids.indexOf(cs.customAwardId) === -1; });
+          if (!o.length) return;
+          info.years.push(x.year);
+          info.rows += o.length;
+          info.filled += o.filter(function (cs) { return cs.memberId || cs.ownerName || cs.value; }).length;
+        });
+        if (info.rows) { info.years.sort(); out.rows += info.rows; out.leagues.push(info); }
+      });
+      return out;
+    }
+    function deskCleanOrphans() {
+      var found = deskOrphans();
+      if (!found.rows) return;
+      var lines = found.leagues.map(function (o) {
+        return o.name + ': ' + o.rows + ' row' + (o.rows > 1 ? 's' : '') + ' (' + o.years.join(', ') + ')' +
+          (o.filled ? ', ' + o.filled + ' with a winner or value' : ', all blank');
+      });
+      var named = [];
+      found.leagues.forEach(function (o) {
+        (o.lg.seasons || []).forEach(function (x) {
+          var ids = (o.lg.customAwards || []).map(function (a) { return a.id; });
+          (x.customStats || []).forEach(function (cs) {
+            if (cs && cs.customAwardId && ids.indexOf(cs.customAwardId) === -1 && (cs.ownerName || cs.value))
+              named.push(o.name + ' ' + x.year + ': ' + (cs.ownerName || '?') + (cs.teamName ? ' (' + cs.teamName + ')' : '') + (cs.value ? ', ' + cs.value : ''));
+          });
+        });
+      });
+      showConfirm('Clean Up Deleted Awards',
+        'Remove results saved for custom awards that no longer exist? ' + lines.join('; ') + '.' +
+        (named.length ? ' This includes ' + named.join('; ') + '.' : '') +
+        ' Awards listed under Award Names are not touched. A restore point is saved first.',
+        function () {
+          var snap = historySave('Before cleaning up deleted-award results');
+          var removed = 0;
+          (workingConfig.leagueData || []).forEach(function (lg) {
+            var ids = (lg.customAwards || []).map(function (a) { return a.id; });
+            (lg.seasons || []).forEach(function (x) {
+              if (!Array.isArray(x.customStats)) return;
+              var keep = x.customStats.filter(function (cs) { return !(cs && cs.customAwardId && ids.indexOf(cs.customAwardId) === -1); });
+              removed += x.customStats.length - keep.length;
+              x.customStats = keep;
+            });
+          });
+          markDirty();
+          showUndoToast('\u2713  Removed ' + removed + ' leftover award result' + (removed === 1 ? '' : 's'), snap);
+          renderDesk();
+        });
+    }
+
+    function renderDesk() {
+      var body = document.getElementById('deskBody');
+      if (!body) return;
+      deskHandlers = [];
+
+      function btn(label, fn, primary) {
+        deskHandlers.push(fn);
+        return '<button type="button" class="btn btn-sm' + (primary ? ' btn-primary' : '') + '" data-desk-h="' + (deskHandlers.length - 1) + '">' + esc(label) + '</button>';
+      }
+      function item(kind, title, hint, actions) {
+        return '<div class="desk-item desk-item--' + kind + '">' +
+          '<span class="desk-dot"></span>' +
+          '<div class="desk-item-text"><div class="desk-item-title">' + esc(title) + '</div>' +
+            (hint ? '<div class="desk-item-hint">' + esc(hint) + '</div>' : '') + '</div>' +
+          (actions ? '<div class="desk-item-actions">' + actions + '</div>' : '') +
+        '</div>';
+      }
+      function group(label, inner) {
+        return '<div class="desk-group"><div class="desk-group-label">' + esc(label) + '</div>' + inner + '</div>';
+      }
+
+      var html = '';
+      var lg = (workingConfig.leagueData || []).find(function (l) { return l.name === 'OFC'; });
+      var seasons = lg ? (lg.seasons || []) : [];
+      var ssn = lg ? (seasons.find(function (x) { return x.id === lg.currentSeasonId; }) || seasons[0]) : null;
+
+      if (lg && ssn) {
+        var reg   = parseInt(ssn.regularSeasonWeeks, 10) || 15;
+        var weeks = (ssn.weeks || []).slice().sort(function (a, b) { return (a.weekNumber || 0) - (b.weekNumber || 0); });
+        var regWeeks = weeks.filter(function (w) { return (w.weekNumber || 0) <= reg; });
+        var openWk   = regWeeks.find(function (w) { return !w.isComplete; });
+        var regDone  = !openWk && regWeeks.length >= reg;
+        var done     = ssn.playoffRoundsComplete || {};
+
+        function open(sel, withSeason) {
+          return function () { deskReveal(deskFind(lg, withSeason === false ? null : ssn, sel)); };
+        }
+        function openWeek(n) { return open('[data-desk="wk-' + n + '"]'); }
+
+        /* Status line */
+        var stage;
+        if (ssn.isFinal === true)  stage = 'Season complete';
+        else if (!weeks.length)    stage = 'Not started';
+        else if (!regDone)         stage = 'Week ' + (openWk ? openWk.weekNumber : regWeeks.length + 1) + ' of ' + reg + ' · Regular season';
+        else                       stage = 'Playoffs';
+        html += '<div class="desk-status"><span class="desk-league">OFC ' + esc(ssn.year || '') + '</span>' +
+                '<span class="desk-stage">' + esc(stage) + '</span></div>';
+
+        /* Next up */
+        var next = '';
+        if (ssn.isFinal === true) {
+          next += item('ok', 'Season complete', 'Nothing waiting on you for OFC.');
+        } else if (!regDone) {
+          if (openWk && deskWeekScored(openWk)) {
+            var n = openWk.weekNumber;
+            next += item('todo', 'Week ' + n + ' has scores but isn’t marked complete',
+              deskWeekBlank(openWk) ? 'Some games still have no score. Mark it complete once every game is final.'
+                                    : 'Mark it complete once every game is final.',
+              btn('Mark complete', function () {
+                if (deskSwitchOn(deskFind(lg, ssn, '[data-desk="wk-' + n + '"]'), '.wk-complete')) showToast('✓  Week ' + n + ' marked complete');
+              }, true) + btn('Open', openWeek(n)));
+          } else if (openWk) {
+            next += item('todo', 'Week ' + openWk.weekNumber + ' is waiting for scores',
+              'Import the week, then mark it complete.', btn('Open', openWeek(openWk.weekNumber)));
+          } else {
+            var nextNo = regWeeks.length + 1;
+            next += item('todo', 'Week ' + nextNo + ' hasn’t been added yet',
+              'Import it with the week tool, or add a blank week here.',
+              btn('Add Week ' + nextNo, function () {
+                var b = deskFind(lg, ssn, '[data-desk="add-week"]');
+                if (!b) { showToast('Couldn’t find Add Week in the editor', 3000); return; }
+                b.click();
+                showToast('✓  Week ' + nextNo + ' added');
+              }, true) + btn('Open', open('[data-desk-sec="Weekly Games"]')));
+          }
+        } else {
+          var pending = DESK_ROUNDS.filter(function (r) { return !done[r.key]; });
+          var show = done.semis ? pending : pending.filter(function (r) { return r.key === 'semis'; });
+          show.forEach(function (r) {
+            var games  = deskRealGames((ssn.playoffs || {})[r.key]);
+            var scored = games.length && games.every(function (g) { return deskNum(g.homeScore) || deskNum(g.awayScore); });
+            var sel    = '[data-desk="po-' + r.key + '"]';
+            if (scored) {
+              next += item('todo', r.label + ' has scores but isn’t marked complete',
+                'Mark the round complete once every game is final.',
+                btn('Mark complete', function () {
+                  if (deskSwitchOn(deskFind(lg, ssn, sel), '.po-round-complete')) showToast('✓  ' + r.label + ' marked complete');
+                }, true) + btn('Open', open(sel)));
+            } else {
+              next += item('todo', r.label + ' needs matchups and scores',
+                'Enter the games in the Playoff Bracket.', btn('Open', open(sel)));
+            }
+          });
+          if (!pending.length) {
+            next += item('todo', 'Playoffs are done. Mark the season complete',
+              'This fills in the champion and runner-up from the standings.',
+              btn('Mark season complete', function () {
+                showConfirm('Mark Season Complete',
+                  'Mark the ' + (ssn.year || '') + ' OFC season complete? The champion and runner-up fill in from the standings, and the league page shows the champion, awards and story once you export.',
+                  function () {
+                    if (deskSwitchOn(deskFind(lg, ssn, '[data-desk="final"]'), '.s-is-final')) showToast('✓  ' + (ssn.year || '') + ' marked complete');
+                  });
+              }, true) + btn('Open', open('[data-desk="final"]')));
+          }
+        }
+        html += group('Next up', next);
+
+        /* Checks — every OFC season */
+        var checks = '', passed = [];
+        var stale = [], blanks = [], untyped = [], wild = [];
+        seasons.forEach(function (x) {
+          var xw = (x.weeks || []).slice().sort(function (a, b) { return (a.weekNumber || 0) - (b.weekNumber || 0); });
+          var firstOpen = (x === ssn) ? openWk : null;
+          xw.forEach(function (w) {
+            if (!w.isComplete && w !== firstOpen && deskWeekScored(w)) stale.push({ s: x, w: w });
+            if (w.isComplete && deskWeekBlank(w)) blanks.push({ s: x, w: w });
+          });
+          DESK_ROUNDS.forEach(function (r) {
+            if (deskRealGames((x.playoffs || {})[r.key]).some(function (g) { return !g.gameType; })) untyped.push({ s: x, r: r });
+          });
+          if (deskRealGames((x.playoffs || {}).wildcard).length) wild.push(x);
+        });
+
+        stale.forEach(function (c) {
+          checks += item('warn', c.s.year + ' Week ' + c.w.weekNumber + ' has scores but isn’t marked complete',
+            'Its games don’t count in records until it is.',
+            btn('Open', function () { deskReveal(deskFind(lg, c.s, '[data-desk="wk-' + c.w.weekNumber + '"]')); }));
+        });
+        if (!stale.length) passed.push('No weeks left open');
+
+        blanks.forEach(function (c) {
+          checks += item('warn', c.s.year + ' Week ' + c.w.weekNumber + ' is complete but has a blank score',
+            'A game is missing a team or a score.',
+            btn('Open', function () { deskReveal(deskFind(lg, c.s, '[data-desk="wk-' + c.w.weekNumber + '"]')); }));
+        });
+        if (!blanks.length) passed.push('No blank scores');
+
+        untyped.forEach(function (c) {
+          checks += item('warn', c.s.year + ' ' + c.r.label + ' has a game with no game type',
+            'Game type decides finish positions in the standings.',
+            btn('Open', function () { deskReveal(deskFind(lg, c.s, '[data-desk="po-' + c.r.key + '"]')); }));
+        });
+        if (!untyped.length) passed.push('Playoff game types set');
+
+        /* Results whose award is no longer in the league's custom award list (OFC and BRC) */
+        var orphans = deskOrphans();
+        if (orphans.rows) {
+          var parts = orphans.leagues.map(function (o) {
+            var yrs = o.years.length > 4 ? o.years.length + ' seasons' : o.years.join(', ');
+            return o.name + ': ' + yrs + (o.filled ? ' (' + o.filled + ' with a winner or value)' : ', all blank');
+          });
+          checks += item('warn', 'Results saved for a custom award that no longer exists',
+            parts.join(' \u00b7 ') + '. They don\u2019t show anywhere. Clean up removes only these rows; every award in Award Names keeps all its results.',
+            btn('Clean up', deskCleanOrphans, true) + btn('Open', open('[data-desk-sec="Award Names"]', false)));
+        } else passed.push('No orphaned custom awards');
+
+        if (ssn.isFinal !== true && (ssn.championName || ssn.championMemberId || ssn.runnerUpName || ssn.runnerUpMemberId)) {
+          checks += item('warn', ssn.year + ' has a champion or runner-up before it’s complete',
+            'Reload this page to clear it.', btn('Open', open('[data-desk="final"]')));
+        } else passed.push('No early champion');
+
+        if (wild.length) {
+          checks += item('warn', 'Wild Card games found (' + wild.map(function (x) { return x.year; }).join(', ') + ')',
+            'OFC has no Wild Card round. Reload this page to clear them.', '');
+        } else passed.push('No Wild Card leftovers');
+
+        if (passed.length) checks += '<div class="desk-pass">' + passed.map(function (p) { return '✓ ' + esc(p); }).join(' &nbsp;·&nbsp; ') + '</div>';
+        html += group('Checks', checks);
+      } else {
+        html += '<div class="desk-status"><span class="desk-league">OFC</span><span class="desk-stage">No current season found</span></div>';
+      }
+
+      /* Live data */
+      var sync = deskSyncState(), where = sync.diff.length ? 'Differs in: ' + sync.diff.join(', ') + '.' : '';
+      var live = '';
+      if (sync.state === 'nolive') {
+        live = item('warn', 'Live ofl-data.js didn’t load',
+          'The page couldn’t find ofl-data.js next to it. Import your file to work from it.',
+          btn('Import', doImport, true));
+      } else if (sync.state === 'synced') {
+        live = item('ok', 'Matches live ofl-data.js', 'Nothing to export.');
+      } else if (sync.state === 'exported') {
+        live = item('todo', 'Exported, not uploaded yet',
+          'Upload the new ofl-data.js to the site. ' + where,
+          btn('Export again', doExport));
+      } else if (sync.state === 'changed') {
+        live = item('todo', 'Changes not exported yet', where,
+          btn('Export Config', doExport, true) + btn('Load live data', deskLoadLive));
+      } else {
+        live = item('warn', sync.state === 'livenewer' ? 'Live ofl-data.js has changed since you last loaded it'
+                                                       : 'Your browser copy differs from live ofl-data.js',
+          where + ' Load live data to start from the site’s copy, or export if your changes are the newer ones.',
+          btn('Load live data', deskLoadLive, true) + btn('Export Config', doExport));
+      }
+      html += group('Live data', live);
+      html += group('History', historyDeskHtml(btn, item));
+
+      body.innerHTML = html;
+    }
+
+    document.getElementById('deskBody').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-desk-h]');
+      if (!b) return;
+      var fn = deskHandlers[parseInt(b.getAttribute('data-desk-h'), 10)];
+      if (fn) fn();
+    });
+
+
+    /* ══════════════════════════════════════════════════════
+       RESTORE POINTS (History)
+       A copy of the data is saved right before each risky action
+       (imports, removals, Load live data, Reset, Season Complete),
+       at each export, when the editor opens, and every 30 minutes
+       of editing. Kept in this browser's IndexedDB (last 30).
+       Two stores share ids: 'meta' (small, listed in the Desk)
+       and 'data' (the full copy, read only to restore or download).
+    ══════════════════════════════════════════════════════ */
+    var HIST_DB = 'ofl-data-history', HIST_KEEP = 30, HIST_AUTO_MS = 30 * 60 * 1000;
+    var histDb = null, histOk = true, histList = [], histShowAll = false;
+    var histLastAuto = Date.now(), histQueue = Promise.resolve();
+
+    function histHashStr(str) {
+      var h = 5381;
+      for (var i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0;
+      return String(h >>> 0);
+    }
+    /* Per-area fingerprints, so a point can say what differs from now */
+    function histAreaMap(data) {
+      var areas = deskAreas(data), out = {};
+      Object.keys(areas).forEach(function (k) { out[k] = { label: areas[k].label, h: histHashStr(areas[k].sig) }; });
+      return out;
+    }
+    function histDiffNow(pointAreas, nowAreas) {
+      var labels = [];
+      Object.keys(nowAreas).forEach(function (k) { if (!pointAreas[k] || pointAreas[k].h !== nowAreas[k].h) labels.push(nowAreas[k].label); });
+      Object.keys(pointAreas).forEach(function (k) { if (!nowAreas[k]) labels.push(pointAreas[k].label + ' (removed since)'); });
+      return labels;
+    }
+
+    function histOpen() {
+      if (histDb) return Promise.resolve(histDb);
+      return new Promise(function (resolve, reject) {
+        if (!window.indexedDB) { reject(new Error('no indexedDB')); return; }
+        var req = indexedDB.open(HIST_DB, 1);
+        req.onupgradeneeded = function () {
+          var db = req.result;
+          if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta', { keyPath: 'id' });
+          if (!db.objectStoreNames.contains('data')) db.createObjectStore('data', { keyPath: 'id' });
+        };
+        req.onsuccess = function () { histDb = req.result; resolve(histDb); };
+        req.onerror = function () { reject(req.error); };
+      });
+    }
+    function histTx(stores, mode, fn) {
+      return histOpen().then(function (db) {
+        return new Promise(function (resolve, reject) {
+          var tx = db.transaction(stores, mode), out;
+          tx.oncomplete = function () { resolve(out); };
+          tx.onerror = tx.onabort = function () { reject(tx.error); };
+          out = fn(tx);
+        });
+      });
+    }
+    function histLoad() {
+      return histTx(['meta'], 'readonly', function (tx) {
+        var req = tx.objectStore('meta').getAll();
+        req.onsuccess = function () {
+          histList = (req.result || []).sort(function (a, b) { return b.time - a.time; });
+        };
+      }).catch(function () { histOk = false; });
+    }
+
+    /* Copy the data now (before the caller changes it); writing happens in the background.
+       Returns { data, done } — data is the copy, done settles when it's stored. */
+    function historySave(reason) {
+      var data = JSON.stringify({ masterRoster: workingConfig.masterRoster || [], leagueData: workingConfig.leagueData || [] });
+      var snap = { data: data };
+      var areas = histAreaMap(workingConfig), now = Date.now();
+      // Compare by content, so copies that differ only in editor housekeeping count as the same point
+      var hash = histHashStr(Object.keys(areas).sort().map(function (k) { return k + '=' + areas[k].h; }).join(';'));
+      snap.done = histQueue = histQueue.then(function () {
+        if (!histOk) return;
+        var latest = histList[0];
+        if (latest && latest.hash === hash) {
+          // Same data as the newest point: add the reason to it instead of saving a copy
+          latest.reasons = [reason].concat(latest.reasons || []).slice(0, 4);
+          latest.time = now;
+          snap.meta = latest;
+          return histTx(['meta'], 'readwrite', function (tx) { tx.objectStore('meta').put(latest); });
+        }
+        var id = now + '_' + Math.random().toString(36).slice(2, 6);
+        var meta = { id: id, time: now, reasons: [reason], hash: hash, areas: areas };
+        snap.meta = meta;
+        histList.unshift(meta);
+        var drop = histList.slice(HIST_KEEP);
+        histList = histList.slice(0, HIST_KEEP);
+        return histTx(['meta', 'data'], 'readwrite', function (tx) {
+          tx.objectStore('meta').put(meta);
+          tx.objectStore('data').put({ id: id, data: data });
+          drop.forEach(function (d) { tx.objectStore('meta').delete(d.id); tx.objectStore('data').delete(d.id); });
+        });
+      }).catch(function () { histOk = false; }).then(function () { scheduleDesk(); });
+      return snap;
+    }
+
+    /* Record what the action right after a restore point did ("Then: …") */
+    function historyNote(snap, text) {
+      if (!snap || !snap.done || !text) return;
+      snap.done.then(function () {
+        if (!snap.meta || !histOk) return;
+        snap.meta.after = text;
+        return histTx(['meta'], 'readwrite', function (tx) { tx.objectStore('meta').put(snap.meta); })
+          .catch(function () {}).then(function () { scheduleDesk(); });
+      });
+    }
+
+    function histGetData(id) {
+      return histTx(['data'], 'readonly', function (tx) {
+        var holder = {};
+        var req = tx.objectStore('data').get(id);
+        req.onsuccess = function () { holder.rec = req.result; };
+        return holder;
+      }).then(function (holder) { return holder && holder.rec ? holder.rec.data : null; });
+    }
+
+    /* Put a saved copy back (the current data is saved first, so this can be undone too) */
+    function historyRestore(dataStr, label, isUndo) {
+      var parsed;
+      try { parsed = JSON.parse(dataStr); } catch (e) { showToast('✗  That restore point couldn’t be read', 4000); return; }
+      historyNote(historySave((isUndo ? 'Before undoing: ' : 'Before restoring: ') + label), (isUndo ? 'Undid: ' : 'Restored: ') + label);
+      workingConfig.masterRoster = parsed.masterRoster || [];
+      workingConfig.leagueData   = parsed.leagueData   || [];
+      workingConfig.masterRoster.forEach(function (m) { MemberFactory.migrate(m); });
+      workingConfig.leagueData.forEach(function (lg) { migrateLeague(lg); });
+      localStorage.setItem('ofc_data_config', JSON.stringify(workingConfig));
+      window.SITE_CONFIG = JSON.parse(JSON.stringify(workingConfig));
+      populateAllFields();
+      markDirty();
+      showToast('\u2713  ' + (isUndo ? 'Undone: ' : 'Restored: ') + label, 3500);
+      renderDesk();
+    }
+
+    function histWhen(t) {
+      var d = new Date(t), today = new Date();
+      var time = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+      if (d.toDateString() === today.toDateString()) return 'Today ' + time;
+      var y = new Date(today); y.setDate(today.getDate() - 1);
+      if (d.toDateString() === y.toDateString()) return 'Yesterday ' + time;
+      return d.toLocaleDateString([], { month: 'short', day: 'numeric' }) + ', ' + time;
+    }
+    function histLabel(p) { return (p.reasons || []).join(' · ') || 'Restore point'; }
+
+    function historyRestorePoint(p) {
+      showConfirm('Restore', 'Put your data back the way it was at ' + histWhen(p.time) + ' (' + histLabel(p) + ')? Your current data is saved as a restore point first.', function () {
+        histGetData(p.id).then(function (data) {
+          if (!data) { showToast('✗  That restore point is missing', 4000); return; }
+          historyRestore(data, histLabel(p) + ', ' + histWhen(p.time));
+        }).catch(function () { showToast('✗  Couldn’t read that restore point', 4000); });
+      });
+    }
+    function historyDownload(p) {
+      histGetData(p.id).then(function (data) {
+        if (!data) { showToast('✗  That restore point is missing', 4000); return; }
+        var blob = new Blob([buildConfigJs(JSON.parse(data))], { type: 'text/javascript;charset=utf-8' });
+        var url = URL.createObjectURL(blob), a = document.createElement('a');
+        a.href = url; a.download = 'ofl-data.js';
+        document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+        showToast('✓  Restore point downloaded as ofl-data.js');
+      }).catch(function () { showToast('✗  Couldn’t read that restore point', 4000); });
+    }
+
+    /* Message with an Undo button (10 s). Undo puts back the copy taken before the action. */
+    function showUndoToast(msg, snap) {
+      clearTimeout(toastTimer);
+      toast.innerHTML = '<span>' + esc(msg) + '</span><button type="button" class="toast-undo">Undo</button>';
+      toast.classList.add('visible', 'has-undo');
+      historyNote(snap, msg.replace(/^\u2713\s*/, ''));
+      toast.querySelector('.toast-undo').addEventListener('click', function () {
+        toast.classList.remove('visible', 'has-undo');
+        historyRestore(snap.data, msg.replace(/^\u2713\s*/, ''), true);
+      });
+      toastTimer = setTimeout(function () { toast.classList.remove('visible', 'has-undo'); }, 10000);
+    }
+
+    /* Short summary of changed areas: "OFC (2 seasons) · BRC (21 seasons) · Master Roster" */
+    function histCompact(labels) {
+      var order = [], counts = {}, other = [];
+      labels.forEach(function (l) {
+        var m = /^(\S+) (\d{4})( \(removed since\))?$/.exec(l);
+        if (m) {
+          if (!counts[m[1]]) { counts[m[1]] = 0; order.push(m[1]); }
+          counts[m[1]]++;
+        } else other.push(l.replace(' (removed since)', ' (removed)'));
+      });
+      return order.map(function (k) { return k + ' (' + counts[k] + ' season' + (counts[k] === 1 ? '' : 's') + ')'; })
+        .concat(other).join(' · ');
+    }
+
+    /* History group for the Commissioner's Desk.
+       Each point: when it was saved, what happened right after it ("Then: …"),
+       and a Current tag on the point that matches the data now. */
+    function historyDeskHtml(btn, item) {
+      if (!histOk) return item('warn', 'History isn’t available in this browser', 'Restore points need the browser’s storage, which is turned off here (private browsing can do this).', '');
+      if (!histList.length) return item('ok', 'No restore points yet', 'One is saved before every import, removal, reset or Load live data, at each export, and every 30 minutes of editing.', '');
+      var nowAreas = histAreaMap(workingConfig);
+      var shown = histShowAll ? histList : histList.slice(0, 5);
+      var out = shown.map(function (p) {
+        var idx = histList.indexOf(p);
+        var nextAreas = idx > 0 ? (histList[idx - 1].areas || {}) : nowAreas;   // newer point, or now
+        var changedAfter = histDiffNow(p.areas || {}, nextAreas);
+        var fromNow = histDiffNow(p.areas || {}, nowAreas);
+        var current = !fromNow.length;
+        var then;
+        if (p.after) then = 'Then: ' + p.after;
+        else if (changedAfter.length) then = 'Then edited: ' + histCompact(changedAfter);
+        else then = idx > 0 ? 'Then: no data changes' : 'No changes since';
+        var hint = histWhen(p.time) + ' · ' + then;
+        if (!current && fromNow.join('|') !== changedAfter.join('|')) hint += ' · Differs from now: ' + histCompact(fromNow);
+        return '<div class="desk-item desk-item--' + (current ? 'ok' : 'todo') + '">' +
+          '<span class="desk-dot"></span>' +
+          '<div class="desk-item-text"><div class="desk-item-title">' + esc(histLabel(p)) +
+            (current ? ' <span class="desk-tag">Current</span>' : '') + '</div>' +
+            '<div class="desk-item-hint">' + esc(hint) + '</div></div>' +
+          '<div class="desk-item-actions">' + btn('Restore', function () { historyRestorePoint(p); }) + btn('Download', function () { historyDownload(p); }) + '</div>' +
+        '</div>';
+      }).join('');
+      if (histList.length > 5) {
+        out += '<div class="desk-item-actions">' + btn(histShowAll ? 'Show fewer' : 'Show all ' + histList.length, function () { histShowAll = !histShowAll; renderDesk(); }) + '</div>';
+      }
+      return out;
+    }
+
+    /* ══════════════════════════════════════════════════════
+       JUMP BAR
+       Search any spot in the editor and go straight there.
+       The list is built from the page itself (league and season
+       panels, data-desk-sec sections, data-desk weeks/rounds and
+       data-mid member cards), so new sections show up on their own.
+    ══════════════════════════════════════════════════════ */
+    var JUMP_RECENT_KEY = 'ofc_data_jump_recent', JUMP_MAX = 12;
+    var jumpInput = document.getElementById('jumpInput');
+    var jumpBox   = document.getElementById('jumpResults');
+    var jumpShown = [], jumpActive = -1;
+
+    var JUMP_EXTRA = {   // extra words people might type
+      'Weekly Games': 'week weeks games matchups scores',
+      'Playoff Bracket': 'playoffs bracket',
+      'Season Awards': 'awards trophies',
+      'Season Settings': 'settings complete final message yahoo',
+      'Season Roster': 'roster teams',
+      'Standings': 'standings records',
+      'Award Names': 'awards trophies custom',
+      'Weekly Rap Sheet': 'rap sheet weekly awards',
+      'Background Slideshow': 'slideshow photos images',
+      'League Theme & Color': 'theme colors',
+      'Card Template': 'card baseball',
+      'Standings Columns': 'columns',
+      'Hero': 'title eyebrow subtitle logo'
+    };
+    var JUMP_ROUNDS = { semis: 'Semifinals', finals: 'Championship', consolation: 'Consolation / Toilet Bowl', wildcard: 'Wild Card' };
+
+    function jumpLeague(id) { return (workingConfig.leagueData || []).find(function (l) { return l.id === id; }) || null; }
+    function jumpSeason(lg, sid) { return lg ? ((lg.seasons || []).find(function (x) { return x.id === sid; }) || null) : null; }
+    function jumpSportWords(lg) { return lg ? (lg.sport === 'football' ? 'football' : lg.sport === 'madness' ? 'bracket madness basketball' : '') : ''; }
+
+    /* Every spot that can be jumped to: { path:[…], words:'…', loc:{…}, year } */
+    function jumpIndex() {
+      var list = [];
+      function add(path, words, loc, year) {
+        list.push({ path: path, words: (path.join(' ') + ' ' + (words || '')).toLowerCase(), loc: loc, year: year || 0 });
+      }
+      document.querySelectorAll('.admin-top-section').forEach(function (sec) {
+        var lbl = sec.querySelector(':scope > .admin-section-header .admin-section-label');
+        if (lbl) add([lbl.textContent.trim()], sec.id === 'deskSection' ? 'desk next checks history live' : '', { top: lbl.textContent.trim() });
+      });
+      document.querySelectorAll('.admin-member-section[data-mid]').forEach(function (sec) {
+        var m = (workingConfig.masterRoster || []).find(function (x) { return x.id === sec.getAttribute('data-mid'); });
+        if (!m) return;
+        var teams = [];
+        (m.leagues || []).forEach(function (l) { (l.teams || []).forEach(function (t) { if (t.name) teams.push(t.name); }); });
+        add(['Master Roster', m.name || 'Member'], (m.nickname || '') + ' member ' + teams.join(' '), { mid: m.id });
+      });
+      document.querySelectorAll('.admin-league-panel[data-lgid]').forEach(function (panel) {
+        var lg = jumpLeague(panel.getAttribute('data-lgid'));
+        if (!lg) return;
+        var lgWords = (lg.fullName || '') + ' ' + jumpSportWords(lg);
+        add([lg.name || 'League'], lgWords + ' league', { lgid: lg.id });
+        (lg.customAwards || []).forEach(function (ca) {
+          if (ca.label) add([lg.name, 'Award Names', ca.label], (ca.description || '') + ' custom award', { lgid: lg.id, sec: 'Award Names' });
+        });
+        panel.querySelectorAll('[data-desk-sec], .admin-season-panel[data-sid], [data-desk^="wk-"], [data-desk^="po-"]').forEach(function (el) {
+          var path = [lg.name], words = lgWords, loc = { lgid: lg.id }, year = 0;
+          var sp = el.closest('.admin-season-panel[data-sid]');
+          if (sp) {
+            var ssn = jumpSeason(lg, sp.getAttribute('data-sid'));
+            if (!ssn) return;
+            year = parseInt(ssn.year, 10) || 0;
+            path.push(String(ssn.year || '?'));
+            words += ' season';
+            loc.sid = ssn.id;
+          }
+          if (el === sp) { add(path, words, loc, year); return; }
+          // section titles between the league/season panel and this spot
+          var secs = [];
+          for (var n = el; n && n !== (sp || panel); n = n.parentElement) {
+            var t = n.getAttribute && n.getAttribute('data-desk-sec');
+            if (t && t !== 'Seasons' && t !== 'League Settings' && t !== 'Page Layout') secs.unshift(t);
+          }
+          var desk = el.getAttribute('data-desk');
+          if (desk && desk.indexOf('wk-') === 0) {
+            var wn = desk.slice(3);
+            path = path.concat(secs, ['Week ' + wn]);
+            add(path, words + ' week ' + wn + ' wk' + wn + ' games', { lgid: lg.id, sid: loc.sid, desk: desk }, year);
+          } else if (desk && desk.indexOf('po-') === 0) {
+            var rk = desk.slice(3);
+            path = path.concat(secs, [JUMP_ROUNDS[rk] || rk]);
+            add(path, words + ' ' + rk + ' playoffs round' + (rk === 'consolation' ? ' toilet bowl 3rd 5th place' : rk === 'finals' ? ' final' : ''), { lgid: lg.id, sid: loc.sid, desk: desk }, year);
+          } else {
+            var title = el.getAttribute('data-desk-sec');
+            if (!title || title === 'Seasons' && !sp) { if (title === 'Seasons') add([lg.name, 'Seasons'], words, { lgid: lg.id, sec: 'Seasons' }); return; }
+            if (secs[secs.length - 1] !== title) secs.push(title);
+            add(path.concat(secs), words + ' ' + (JUMP_EXTRA[title] || ''), { lgid: lg.id, sid: loc.sid, sec: title }, year);
+          }
+        });
+      });
+      return list;
+    }
+
+    /* Find the element for a stored location */
+    function jumpFind(loc) {
+      if (!loc) return null;
+      if (loc.top) {
+        var tops = Array.prototype.slice.call(document.querySelectorAll('.admin-top-section'));
+        return tops.find(function (s) {
+          var l = s.querySelector(':scope > .admin-section-header .admin-section-label');
+          return l && l.textContent.trim() === loc.top;
+        }) || null;
+      }
+      if (loc.mid) return document.querySelector('.admin-member-section[data-mid="' + deskQ(loc.mid) + '"]');
+      var lg = jumpLeague(loc.lgid);
+      if (!lg) return null;
+      var base = deskLeaguePanel(lg);
+      if (!base) return null;
+      if (loc.sid) {
+        base = base.querySelector('.admin-season-panel[data-sid="' + deskQ(loc.sid) + '"]');
+        if (!base) return null;
+      }
+      if (loc.desk) return base.querySelector('[data-desk="' + deskQ(loc.desk) + '"]');
+      if (loc.sec) {
+        var all = Array.prototype.slice.call(base.querySelectorAll('[data-desk-sec="' + deskQ(loc.sec) + '"]'));
+        return all.find(function (e) { return loc.sid || !e.closest('.admin-season-panel'); }) || null;
+      }
+      return base;
+    }
+
+    /* Query words: "wk7" → week 7, "24" → year 2024 */
+    function jumpTokens(q) {
+      var out = [];
+      q.toLowerCase().replace(/[›>,·]/g, ' ').split(/\s+/).forEach(function (t) {
+        if (!t) return;
+        var m = /^(?:wk|w|week)(\d+)$/.exec(t);
+        if (m) { out.push({ w: 'week' }); out.push({ n: m[1] }); return; }
+        if (t === 'wk' || t === 'w') { out.push({ w: 'week' }); return; }
+        if (/^\d{2}$/.test(t)) { out.push({ n: t, yr: '20' + t }); return; }
+        if (/^\d+$/.test(t)) { out.push({ n: t }); return; }
+        out.push({ w: t });
+      });
+      return out;
+    }
+    function jumpScore(entry, toks) {
+      var words = entry.words.split(/[^a-z0-9.&']+/);
+      var score = 0;
+      for (var i = 0; i < toks.length; i++) {
+        var t = toks[i], best = 0;
+        words.forEach(function (w) {
+          if (!w) return;
+          if (t.n) {
+            if (w === t.n) best = Math.max(best, 3);
+            else if (t.yr && w === t.yr) best = Math.max(best, 3);
+          } else if (w === t.w) best = Math.max(best, 3);
+          else if (w.indexOf(t.w) === 0) best = Math.max(best, 2);
+          else if (t.w.length >= 3 && w.indexOf(t.w) > 0) best = Math.max(best, 1);
+        });
+        if (!best) return 0;
+        score += best;
+      }
+      return score - entry.path.length * 0.05;
+    }
+
+    function jumpRecent() {
+      try { return JSON.parse(localStorage.getItem(JUMP_RECENT_KEY)) || []; } catch (e) { return []; }
+    }
+    function jumpRemember(entry) {
+      var key = JSON.stringify(entry.loc);
+      var list = jumpRecent().filter(function (r) { return JSON.stringify(r.loc) !== key; });
+      list.unshift({ path: entry.path, loc: entry.loc });
+      try { localStorage.setItem(JUMP_RECENT_KEY, JSON.stringify(list.slice(0, 5))); } catch (e) { /* ignore */ }
+    }
+
+    function jumpRender() {
+      var q = jumpInput.value.trim();
+      var html = '';
+      if (!q) {
+        jumpShown = jumpRecent().filter(function (r) { return jumpFind(r.loc); });
+        if (jumpShown.length) html += '<div class="jump-head">Recent</div>';
+        else html += '<div class="jump-empty">Type a few words, like <b>2024 week 7</b>, <b>brc 2019 standings</b> or <b>evan</b>.</div>';
+      } else {
+        var toks = jumpTokens(q);
+        jumpShown = jumpIndex().map(function (e) { return { e: e, s: jumpScore(e, toks) }; })
+          .filter(function (x) { return x.s > 0; })
+          .sort(function (a, b) { return b.s - a.s || b.e.year - a.e.year; })
+          .slice(0, JUMP_MAX).map(function (x) { return x.e; });
+        if (!jumpShown.length) html += '<div class="jump-empty">Nothing matches “' + esc(q) + '”.</div>';
+      }
+      jumpActive = jumpShown.length ? 0 : -1;
+      html += jumpShown.map(function (e, i) {
+        var last = e.path[e.path.length - 1], before = e.path.slice(0, -1);
+        return '<button type="button" class="jump-item' + (i === jumpActive ? ' is-active' : '') + '" data-jump="' + i + '">' +
+          (before.length ? '<span class="jump-path">' + esc(before.join(' › ')) + ' › </span>' : '') +
+          '<span class="jump-last">' + esc(last) + '</span></button>';
+      }).join('');
+      jumpBox.innerHTML = html;
+      jumpBox.hidden = false;
+    }
+    function jumpHighlight() {
+      jumpBox.querySelectorAll('.jump-item').forEach(function (b, i) { b.classList.toggle('is-active', i === jumpActive); });
+      var a = jumpBox.querySelector('.jump-item.is-active');
+      if (a) a.scrollIntoView({ block: 'nearest' });
+    }
+    function jumpClose() { jumpBox.hidden = true; jumpActive = -1; }
+    function jumpGo(i) {
+      var entry = jumpShown[i];
+      if (!entry) return;
+      var el = jumpFind(entry.loc);
+      jumpRemember(entry);
+      jumpInput.value = '';
+      jumpClose();
+      jumpInput.blur();
+      deskReveal(el);
+    }
+
+    function jumpInit() {
+      if (!jumpInput || !jumpBox) return;
+      var bar = document.getElementById('jumpBar');
+      var nav = document.querySelector('#adminPage .topnav');
+      function place() { if (bar && nav) bar.style.top = nav.offsetHeight + 'px'; }
+      place();
+      window.addEventListener('resize', place);
+
+      jumpInput.addEventListener('focus', jumpRender);
+      jumpInput.addEventListener('input', jumpRender);
+      jumpInput.addEventListener('keydown', function (e) {
+        if (e.key === 'ArrowDown' && jumpShown.length) { e.preventDefault(); jumpActive = (jumpActive + 1) % jumpShown.length; jumpHighlight(); }
+        else if (e.key === 'ArrowUp' && jumpShown.length) { e.preventDefault(); jumpActive = (jumpActive - 1 + jumpShown.length) % jumpShown.length; jumpHighlight(); }
+        else if (e.key === 'Enter') { e.preventDefault(); if (jumpActive >= 0) jumpGo(jumpActive); }
+        else if (e.key === 'Escape') { jumpInput.value = ''; jumpClose(); jumpInput.blur(); }
+      });
+      // mousedown so the choice lands before the field loses focus
+      jumpBox.addEventListener('mousedown', function (e) {
+        var b = e.target.closest('[data-jump]');
+        if (!b) return;
+        e.preventDefault();
+        jumpGo(parseInt(b.getAttribute('data-jump'), 10));
+      });
+      document.addEventListener('mousedown', function (e) { if (bar && !bar.contains(e.target)) jumpClose(); });
+      document.addEventListener('touchstart', function (e) { if (bar && !bar.contains(e.target)) jumpClose(); }, { passive: true });
+      // Desktop: "/" jumps into the field (not while typing elsewhere)
+      document.addEventListener('keydown', function (e) {
+        if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+        var t = e.target, tag = t && t.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable)) return;
+        if (document.querySelector('.modal-overlay.visible')) return;
+        e.preventDefault();
+        jumpInput.focus();
+      });
+    }
+
+    /* ══════════════════════════════════════════════════════
+       PREVIEW MY CHANGES
+       Opens the real site pages (from wherever this editor was opened:
+       your computer or the site) inside a panel, running on the data in
+       this editor. The data is handed over through browser storage
+       (ofl_preview_data, with a time stamp); admin.js swaps it in only
+       for pages shown inside this preview. Nothing is uploaded and
+       ofl-data.js is never written.
+    ══════════════════════════════════════════════════════ */
+    var PV_KEY = 'ofl_preview_data', PV_SIZE_KEY = 'ofc_data_preview_size';
+    var PV_PAGES = [
+      { label: 'League — OFC',  url: 'league.html?league=OFC' },
+      { label: 'League — BRC',  url: 'league.html?league=BRC' },
+      { label: 'Standings',          url: 'standings.html' },
+      { label: 'Records',            url: 'records.html' },
+      { label: 'Trophy Case',        url: 'trophy-case.html' },
+      { label: 'Gazette',            url: 'gazette.html' },
+      { label: 'Rivals',             url: 'rivals.html' },
+      { label: 'Playoff Race',       url: 'race.html' },
+      { label: 'The Playas',         url: 'playas.html' }
+    ];
+    var pvPanel = document.getElementById('previewPanel');
+    var pvFrame = document.getElementById('pvFrame');
+    var pvSel   = document.getElementById('pvPage');
+    var pvStage = document.getElementById('pvStage');
+
+    function previewWrite() {
+      try {
+        localStorage.setItem(PV_KEY, JSON.stringify({
+          t: Date.now(),
+          masterRoster: workingConfig.masterRoster || [],
+          leagueData:   workingConfig.leagueData   || []
+        }));
+        return true;
+      } catch (e) {
+        showToast('✗  Not enough browser storage for the preview', 5000);
+        return false;
+      }
+    }
+    function previewLoad(url) {
+      if (!previewWrite()) return;
+      pvFrame.src = url + (url.indexOf('?') === -1 ? '?' : '&') + 'pv=' + Date.now();
+    }
+    function previewSize(size) {
+      pvStage.classList.toggle('is-phone', size === 'phone');
+      document.querySelectorAll('#pvSize [data-size]').forEach(function (b) { b.classList.toggle('is-on', b.getAttribute('data-size') === size); });
+      try { localStorage.setItem(PV_SIZE_KEY, size); } catch (e) { /* ignore */ }
+    }
+    function previewOpen() {
+      collectFields();
+      if (!pvSel.options.length) {
+        pvSel.innerHTML = PV_PAGES.map(function (p, i) { return '<option value="' + i + '">' + esc(p.label) + '</option>'; }).join('');
+      }
+      var size = 'full';
+      try { size = localStorage.getItem(PV_SIZE_KEY) || (window.innerWidth > 700 ? 'phone' : 'full'); } catch (e) { /* ignore */ }
+      previewSize(size);
+      pvPanel.hidden = false;
+      document.body.classList.add('no-scroll');
+      previewLoad(PV_PAGES[parseInt(pvSel.value, 10) || 0].url);
+    }
+    function previewRefresh() {
+      if (!previewWrite()) return;
+      // Reload the page currently shown (works when the editor runs on the site;
+      // when opened from your computer the browser blocks this, so it reloads the picked page)
+      try { pvFrame.contentWindow.location.reload(); }
+      catch (e) { previewLoad(PV_PAGES[parseInt(pvSel.value, 10) || 0].url); }
+    }
+    function previewClose() {
+      pvPanel.hidden = true;
+      document.body.classList.remove('no-scroll');
+      pvFrame.src = 'about:blank';
+      try { localStorage.removeItem(PV_KEY); } catch (e) { /* ignore */ }
+    }
+    function previewInit() {
+      if (!pvPanel) return;
+      document.getElementById('btnPreview').addEventListener('click', previewOpen);
+      document.getElementById('drawerPreview').addEventListener('click', function (e) { e.preventDefault(); previewOpen(); });
+      document.getElementById('pvRefresh').addEventListener('click', previewRefresh);
+      document.getElementById('pvClose').addEventListener('click', previewClose);
+      pvSel.addEventListener('change', function () { previewLoad(PV_PAGES[parseInt(this.value, 10) || 0].url); });
+      document.getElementById('pvSize').addEventListener('click', function (e) {
+        var b = e.target.closest('[data-size]');
+        if (b) previewSize(b.getAttribute('data-size'));
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && !pvPanel.hidden && !document.querySelector('.modal-overlay.visible')) previewClose();
+      });
+      // A preview left open in another session never lingers
+      try { localStorage.removeItem(PV_KEY); } catch (e) { /* ignore */ }
+    }
+
+    /* ══════════════════════════════════════════════════════
        BOOT
     ══════════════════════════════════════════════════════ */
+    histQueue = histLoad();
+    var bootSnap = historySave('Opened the editor');
+    var bootNotes = [];
+    if (clearActiveOfcChampion()) bootNotes.push('Cleared the early OFC champion and runner-up');
     populateAllFields();
     initCollapsible();
-    cleanOfcWildcards();
+    if (cleanOfcWildcards()) bootNotes.push('Removed hidden Wild Card games');
+    if (bootNotes.length) historyNote(bootSnap, bootNotes.join('; '));
+    renderDesk();
+    jumpInit();
+    previewInit();
 
   } /* end initAdmin() */
 

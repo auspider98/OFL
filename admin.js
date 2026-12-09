@@ -1058,3 +1058,36 @@ function migrateLeague(league) {
   window.generateId           = generateId;
   window.migrateLeague        = migrateLeague;
 })();
+
+// ══════════════════════════════════════════════════════════════
+//  EDITOR PREVIEW ("Preview" in ofl-data.html)
+//  When a page is shown inside the editor's preview panel, use the
+//  editor's unexported data instead of ofl-data.js. Only applies to a
+//  page inside a frame, and only while the preview's data is fresh,
+//  so pages opened normally are never affected.
+// ══════════════════════════════════════════════════════════════
+(function () {
+  try {
+    if (window.self === window.top) return;
+    var raw = localStorage.getItem('ofl_preview_data');
+    if (!raw) return;
+    var p = JSON.parse(raw);
+    if (!p || !p.t || !Array.isArray(p.leagueData) || Date.now() - p.t > 6 * 60 * 60 * 1000) return;
+    window.OFL_DATA = { masterRoster: p.masterRoster || [], leagueData: p.leagueData };
+    if (window.SITE_CONFIG) {
+      window.SITE_CONFIG.masterRoster = window.OFL_DATA.masterRoster;
+      window.SITE_CONFIG.leagueData   = window.OFL_DATA.leagueData;
+    }
+    window.OFL_PREVIEW = true;
+    var addBanner = function () {
+      var b = document.createElement('div');
+      b.textContent = 'Preview · not live';
+      b.setAttribute('aria-hidden', 'true');
+      b.style.cssText = 'position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:99999;' +
+        'pointer-events:none;padding:5px 14px;background:rgba(10,10,10,0.92);border:1px solid rgba(240,192,64,0.6);' +
+        'color:#f0c040;font:600 11px/1.2 sans-serif;letter-spacing:0.25em;text-transform:uppercase;white-space:nowrap;';
+      document.body.appendChild(b);
+    };
+    if (document.body) addBanner(); else document.addEventListener('DOMContentLoaded', addBanner);
+  } catch (e) { /* storage blocked or bad data: show the page normally */ }
+})();
