@@ -3921,6 +3921,28 @@
             return null;
           }
 
+          // Commissioner's badge for the Matchup of the Week (set in ofl-data.html):
+          // season.motwBadges[weekNumber] = 'none' | a badge type | { label, color }.
+          // Returns undefined when there's no choice (the automatic badge is used),
+          // null for "No badge", else { label, type }. Alert wording follows the game.
+          var MOTW_BADGE_LABELS = {
+            upset: ['Upset Alert', 'Upset'], nail: ['Nail-Biter', 'Instant Classic'], bubble: ['Bubble Battle', 'Bubble Battle'],
+            rivalry: ['Rivalry', 'Rivalry'], shootout: ['Shootout', 'Shootout'], rock: ['Rock Fight', 'Rock Fight'],
+            blowout: ['Blowout Alert', 'Blowout'], basement: ['Basement Bash', 'Basement Bash']
+          };
+          function motwBadgeChoice(gameOver) {
+            var ch = (current.motwBadges || {})[String(currentWeek.weekNumber || '')];
+            if (ch === undefined || ch === null || ch === '') return undefined;
+            if (ch === 'none') return null;
+            if (typeof ch === 'object') {
+              var lbl = String(ch.label || '').trim();
+              if (!lbl) return undefined;
+              return { label: lbl, type: MOTW_BADGE_LABELS[ch.color] ? ch.color : 'rivalry' };
+            }
+            var pair = MOTW_BADGE_LABELS[ch];
+            return pair ? { label: pair[gameOver ? 1 : 0], type: ch } : undefined;
+          }
+
           var gameCards = (currentWeek.games || []).map(function (g, gIdx) {
             var isMotw = gIdx === motwIdx;
             var hScore = parseFloat(g.home && g.home.score) || 0;
@@ -3953,6 +3975,7 @@
                                   { nail: rxGap < 5, blowout: rxGap >= 30, upsetSide: rxUpset });
             }
             var badge = matchupBadge(gHid, gAid, hScore, aScore, hProj, aProj, hasProj, gameOver);
+            if (isMotw) { var motwCh = motwBadgeChoice(gameOver); if (motwCh !== undefined) badge = motwCh; }
             var badgeHtml = badge ? '<div class="wm-badge wm-badge--' + badge.type + '">' + esc(badge.label) + '</div>' : '';
             var gameCls = 'wm-game' + (isMotw ? ' wm-game--motw' : '') + (badge ? ' wm-game--badged wm-game--b-' + badge.type : '');
             var gameOpen = '<div class="' + gameCls + '">' +
