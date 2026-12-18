@@ -1,6 +1,6 @@
 /**
  * ofl-announcements.js — Commissioner Broadcast Data
- * Generated: 4/11/2026, 10:50:59 PM
+ * Generated: 12/18/2026, 1:49:48 PM
  *
  * Drop this file next to index.html and add:
  *   <script src="ofl-announcements.js"></script>
@@ -9,96 +9,9 @@
  */
 var OFL_ANNOUNCEMENTS = [
   {
-    "id": "ann_mn987by8_nvok",
-    "title": "Dirty Dolly",
-    "body": "<div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div>",
-    "style": "dispatch",
-    "position": "",
-    "ribbonLayout": "float",
-    "marqueeLabel": "",
-    "showMarqueeLabel": true,
-    "marqueeLabelColor": "",
-    "marqueeSpeed": "medium",
-    "entryAnimation": "slide-up",
-    "idleAnimation": "pulse",
-    "letterheadUrl": "assets/logos/brc.png",
-    "eyebrow": "NEW BRC LEADER",
-    "letterheadHeight": 60,
-    "watermarkUrl": "assets/mugs/browns.png",
-    "watermarkOpacity": 1,
-    "showDismiss": true,
-    "active": true,
-    "startDate": "",
-    "endDate": "2026-03-27T19:30",
-    "pages": [
-      "home"
-    ],
-    "dismissBehavior": "permanent",
-    "autoDismiss": false,
-    "autoDismissSecs": 10
-  },
-  {
-    "id": "ann_mn4wohmz_x184",
-    "title": "NEW BRC FEATURES",
-    "body": "You didn't ask for them, but you're getting them anyway. The BRC and its parent company, OFL, are proud to announce the addition of <u>THREE</u> new features to this years tournament.&nbsp;<div><br></div><div><b style=\"font-size: 0.85rem; letter-spacing: 0.272px;\"><font size=\"3\">Scenario Generator</font></b></div><div>This exciting new feature&nbsp;is geared to keep hope alive or crush it completely. Click Scenario Generator just above the Standings and then select your bracket from the drop-down list. And just like that, you're a stud, or a dud!</div><div><br></div><div><div style=\"letter-spacing: 0.272px;\"><b style=\"font-size: 0.85rem; letter-spacing: 0.272px;\"><font size=\"3\">Head to Head</font></b></div><div style=\"letter-spacing: 0.272px;\">So got some beef with another bracketeer or just want to know how you compare to the best of the rest? The tool allows you to compare brackets between 2 competitors. Click Head to Head, then select a bracket from each of the drop down menus. The display will show each brackets current score and how many picks they agree on. Each brackets picks will be shown side-by-side, by round, to compare where mistakes were made, brilliance shined, or what games are needed to hoist that beautiful BRC trophy high above your head.</div></div><div style=\"letter-spacing: 0.272px;\"><br></div><div style=\"letter-spacing: 0.272px;\"><font size=\"3\">Upsets</font></div><div style=\"letter-spacing: 0.272px;\">Upsets can make or break your bid for excellence. This tracker can be a real eye opener into the science of bracketology. Too many upset misses or too few upset bids can leave your bracket twisting in the wind as other brackets blast bye-bye. Class is in session.</div><div style=\"letter-spacing: 0.272px;\"><br></div><div style=\"letter-spacing: 0.272px;\">Hope you enjoy the new features, but be aware, they are in Beta. If you notice something off, please contact your regional BRC rep.</div><div style=\"letter-spacing: 0.272px;\"><br></div><div style=\"letter-spacing: 0.272px;\">-BRC Commissioner</div>",
-    "style": "dispatch",
-    "position": "",
-    "ribbonLayout": "float",
-    "marqueeLabel": "",
-    "showMarqueeLabel": true,
-    "marqueeLabelColor": "",
-    "marqueeSpeed": "medium",
-    "entryAnimation": "slide-up",
-    "idleAnimation": "pulse",
-    "letterheadUrl": "assets/logos/brc.png",
-    "eyebrow": "",
-    "letterheadHeight": 60,
-    "watermarkUrl": "",
-    "watermarkOpacity": 0.07,
-    "showDismiss": true,
-    "active": true,
-    "startDate": "",
-    "endDate": "2026-03-25T12:00",
-    "pages": [
-      "league-brc"
-    ],
-    "dismissBehavior": "session",
-    "autoDismiss": false,
-    "autoDismissSecs": 10
-  },
-  {
-    "id": "ann_mn0v06k3_ue24",
-    "title": "",
-    "body": "<div><b data-path-to-node=\"22,0,0\" data-index-in-node=\"0\" style=\"letter-spacing: 0.02em; font-size: 0.85rem;\">Monday:</b><span style=\"letter-spacing: 0.02em; font-size: 0.85rem;\">&nbsp; &nbsp;</span></div><div><ul style=\"letter-spacing: 0.272px;\"><li><span data-path-to-node=\"22,0,0\" data-index-in-node=\"31\" style=\"font-size: 0.85rem; letter-spacing: 0.02em;\">8.50 EDT -&nbsp;</span><b data-path-to-node=\"22,0,0\" data-index-in-node=\"31\" style=\"font-size: 0.85rem; letter-spacing: 0.02em;\">Michigan Wolverines vs. Connecticut</b><span style=\"font-size: 0.85rem; letter-spacing: 0.02em;\">&nbsp;Huskies&nbsp;</span><b data-path-to-node=\"22,0,0\" data-index-in-node=\"10\" style=\"font-size: 0.85rem; letter-spacing: 0.02em;\">(TBS/TNT/truTV)&nbsp; --&nbsp;&nbsp;</b></li></ul></div>",
-    "style": "marquee",
-    "position": "bottom",
-    "ribbonLayout": "float",
-    "marqueeLabel": "BRC Championship",
-    "showMarqueeLabel": true,
-    "marqueeLabelColor": "#1b2b8f",
-    "marqueeSpeed": "slow",
-    "entryAnimation": "slide-up",
-    "idleAnimation": "shimmer",
-    "letterheadUrl": "",
-    "eyebrow": "",
-    "letterheadHeight": "",
-    "watermarkUrl": "",
-    "watermarkOpacity": "",
-    "showDismiss": false,
-    "active": true,
-    "startDate": "",
-    "endDate": "2026-04-06T23:00",
-    "pages": [
-      "home"
-    ],
-    "dismissBehavior": "always",
-    "autoDismiss": false,
-    "autoDismissSecs": 10
-  },
-  {
-    "id": "ann_mmyy6sdw_nt6p",
-    "title": "All Hail the Queen",
-    "body": "<p dir=\"ltr\">​A massive congratulations to <b>Sonya (Dirty Dolly)</b>, our 2026 Blue Ribbon Cup Champion!</p><p dir=\"ltr\"><br></p><p dir=\"ltr\">​Sonya didn’t just win; she dominated the second half of this tournament. Riding the <b>Michigan Wolverines</b> all the way to the title, she finished with a spectacular <b>152 points</b>. Sonya proved to be the league's true \"Oracle,\" correctly predicting <b>48 out of 63 games</b>—a feat that earned her both the <b>Golden Terminator Trophy</b> and <b>The Oracle Award</b>.</p><p dir=\"ltr\"><br></p><h3 dir=\"ltr\">​The Hall of Records: 2026 Award Winners</h3><div><br></div><p dir=\"ltr\">​Our end-of-season awards ceremony highlights the highs and lows of the bracket grind:</p><p dir=\"ltr\"><br></p><ul>\n<li dir=\"ltr\">​<b>🥇 Season Champion (Golden Terminator):</b> <b>Sonya (Dirty Dolly)</b> — 152 pts.</li></ul><span style=\"font-size: 13.6px;\"><br></span><ul>\n<li dir=\"ltr\">​<b>🥈 Season Runner-Up (Second Hand Trophy):</b> <b>Auburn (Auburn's Time to Shine)</b> — 134 pts. A valiant effort from the other half of the Michigan duo!</li></ul><span style=\"font-size: 13.6px;\"><br></span><ul>\n<li dir=\"ltr\">​<b>🔮 The Oracle (Most Correct Picks):</b> <b>Sonya (Dirty Dolly)</b> — 48 correct picks.</li></ul><span style=\"font-size: 13.6px;\"><br></span><ul>\n<li dir=\"ltr\">​<b>👠 Cinderella’s Slipper (Biggest Upset Logic):</b> <b>Big Rob (ATLiens)</b>. For picking the lowest seeds to reach the Sweet Sixteen and clawing his way from last place to a Top 10 finish.</li></ul><span style=\"font-size: 13.6px;\"><br></span><ul>\n<li dir=\"ltr\">​<b>🧱 Busted Ego Award (Earliest Champion Loss):</b> <b>Christian (CK Golden picks)</b>. The Florida Gators' Round of 32 exit left Christian playing for pride early, though he still managed a top-tier 4th place finish.</li></ul><span style=\"font-size: 13.6px;\"><br></span><ul>\n<li dir=\"ltr\">​<b>🔥 Firestarter Trophy (Last Place):</b> <b>Ansley (ans+One)</b>. 45 points. We’ve all been there, Ansley. The beauty of the BRC is that there’s always next year to burn this bracket and start fresh!</li></ul><span style=\"font-size: 13.6px;\"><br></span><ul>\n<li dir=\"ltr\">​<b>⏱️ One Shining Moment (Best Score Prediction):</b> <b>Sonya (Dirty Dolly)</b>. Rounding out her trophy haul by being the closest to the actual championship final score.</li></ul><span style=\"font-size: 13.6px;\"><br></span><ul>\n</ul><h3 dir=\"ltr\">​Final Standings Wrap-Up</h3><div><br></div><p dir=\"ltr\">​The final leaderboard shows just how much those championship points mattered:</p><p dir=\"ltr\"><br></p><ol>\n<li dir=\"ltr\">​<b>Dirty Dolly (Sonya)</b> — <b>152</b></li>\n<li dir=\"ltr\">​<b>Auburn's Time to Shine (Auburn)</b> — <b>134</b></li>\n<li dir=\"ltr\">​<b>bioluminescent bracket (Kayla)</b> — <b>108</b></li>\n<li dir=\"ltr\">​<b>CK Golden picks (Christian)</b> — <b>101</b></li>\n<li dir=\"ltr\">​<b>Molly Defenders 2.0 (Amy)</b> — <b>94</b></li></ol><span style=\"font-size: 13.6px;\"><br></span><ol>\n</ol><p dir=\"ltr\">​<b>Kayla</b> finishes in a strong 3rd place; while the UConn repeat didn't happen, her faith in the Huskies kept her in the trophy conversation until the very end. <b>Christian</b> and <b>Amy</b> rounded out the Top 5, proving that consistency in the early rounds can keep you relevant even when your champion falls.</p><p dir=\"ltr\"><br></p><h3 dir=\"ltr\">​A Final Word from the Commissioner</h3><div><br></div><p dir=\"ltr\">​This year’s BRC was one for the books. From the \"Duke Coalition\" that dominated the early headlines to the Michigan \"Avalanche\" that took over the Final Four, it’s been a blast tracking the standings with all of you.</p><p dir=\"ltr\"><br></p><p dir=\"ltr\">​The website will remain live for you to admire (or lament) your final position. To <b>Sonya</b>, enjoy the glory and the Golden Terminator—you’ve earned the bragging rights for the next 365 days.</p><p dir=\"ltr\"><br></p><p dir=\"ltr\">​To everyone else: the road to the 2027 BRC starts now. Rest those clicking fingers, do your scouting, and remember... <b>Red Ribbons are for Sissies!</b></p><p dir=\"ltr\"><b><br></b></p><p data-path-to-node=\"1\">\n\n\n\n\n\n\n\n\n\n\n\n\n</p><p dir=\"ltr\">​<b>— BRC Commissioner</b></p>",
+    "id": "ann_mxtbld3h_qja3",
+    "title": "2026 OFC REGULAR SEASON",
+    "body": "<br><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div style=\"text-align: center;\"><font size=\"7\"><b><i><br></i></b></font></div><div style=\"text-align: center;\"><font size=\"7\"><b><i>CHAMPIONS</i></b></font></div>",
     "style": "dispatch",
     "position": "",
     "ribbonLayout": "float",
@@ -107,78 +20,20 @@ var OFL_ANNOUNCEMENTS = [
     "marqueeLabelColor": "",
     "marqueeSpeed": "medium",
     "entryAnimation": "fade-up",
-    "idleAnimation": "none",
-    "letterheadUrl": "assets/logos/brc.png",
-    "eyebrow": "",
-    "letterheadHeight": 60,
-    "watermarkUrl": "",
-    "watermarkOpacity": 0.07,
-    "showDismiss": true,
-    "active": true,
-    "startDate": "",
-    "endDate": "2026-04-15T23:59",
-    "pages": [
-      "league-brc"
-    ],
-    "dismissBehavior": "session",
-    "autoDismiss": false,
-    "autoDismissSecs": 10
-  },
-  {
-    "id": "ann_mms3dbmz_162v",
-    "title": "",
-    "body": "<div style=\"letter-spacing: 0.272px;\"><b data-path-to-node=\"22,0,0\" data-index-in-node=\"0\" style=\"letter-spacing: 0.02em; font-size: 0.85rem;\">Saturday:</b><span style=\"letter-spacing: 0.02em; font-size: 0.85rem;\">&nbsp; &nbsp;</span></div><div style=\"letter-spacing: 0.272px;\"><p data-path-to-node=\"21\" style=\"letter-spacing: 0.272px;\"></p><ul style=\"letter-spacing: 0.272px;\"><li><b data-path-to-node=\"22,0,0\" data-index-in-node=\"10\" style=\"font-size: 0.85rem; letter-spacing: 0.02em;\">6.10 EDT - (3) Illinois vs. (2) UConn&nbsp; (TBS/truTV)&nbsp; ||&nbsp;&nbsp;</b></li><li><span data-path-to-node=\"22,0,0\" data-index-in-node=\"31\" style=\"font-size: 0.85rem; letter-spacing: 0.02em;\">8.50 EDT - (1)&nbsp;</span><b data-path-to-node=\"22,0,0\" data-index-in-node=\"31\" style=\"font-size: 0.85rem; letter-spacing: 0.02em;\">Michigan vs. (1) Arizona&nbsp;&nbsp;</b><b data-path-to-node=\"22,0,0\" data-index-in-node=\"10\" style=\"font-size: 0.85rem; letter-spacing: 0.02em;\">(TBS/truTV)&nbsp; --&nbsp;&nbsp;</b></li></ul></div>",
-    "style": "marquee",
-    "position": "bottom",
-    "ribbonLayout": "float",
-    "marqueeLabel": "Final Four",
-    "showMarqueeLabel": true,
-    "marqueeLabelColor": "#1b2b8f",
-    "marqueeSpeed": "medium",
-    "entryAnimation": "slide-up",
     "idleAnimation": "shimmer",
     "letterheadUrl": "",
-    "eyebrow": "",
+    "eyebrow": "CONGRATULATIONS",
     "letterheadHeight": "",
-    "watermarkUrl": "",
-    "watermarkOpacity": "",
-    "showDismiss": false,
+    "watermarkUrl": "assets/logos/boknowsbest.png",
+    "watermarkOpacity": 75,
+    "showDismiss": true,
     "active": true,
-    "startDate": "",
-    "endDate": "2026-04-04T18:05",
+    "startDate": "2026-12-22T02:00",
+    "endDate": "2026-12-24T19:00",
     "pages": [
-      "home"
+      "league-ofc"
     ],
     "dismissBehavior": "always",
-    "autoDismiss": false,
-    "autoDismissSecs": 10
-  },
-  {
-    "id": "ann_mmp85oz4_fw9n",
-    "title": "The Dawn of a New Era",
-    "body": "<div style=\"text-align: left;\"><span style=\"font-size: 0.82rem; letter-spacing: 0.02em;\">To the Owners, Managers, and Bracket-Busters of the Realm, i</span><span style=\"font-size: 0.85rem; letter-spacing: 0.02em;\">t is my distinct honor to announce the formal ratification of the </span><b data-path-to-node=\"6\" data-index-in-node=\"67\" style=\"font-size: 0.85rem; letter-spacing: 0.02em;\">Osborne Fantasy League (OFL)</b><span style=\"font-size: 0.85rem; letter-spacing: 0.02em;\">.</span></div><p data-path-to-node=\"6\"><br></p><p data-path-to-node=\"7\">For years, we have battled across gridirons and hardwoods in isolated skirmishes. Today, those efforts are unified. The OFL now serves as the governing body for both the <b data-path-to-node=\"7\" data-index-in-node=\"170\">OFC (Football)</b> and the <b data-path-to-node=\"7\" data-index-in-node=\"193\">BRC (Basketball)</b>, bringing our storied history and future ambitions under one digital roof.</p><p data-path-to-node=\"7\"><span style=\"font-size: large; letter-spacing: 0.02em; text-align: center;\"><br></span></p><p data-path-to-node=\"7\" style=\"text-align: center;\"><span style=\"font-size: large; letter-spacing: 0.02em; text-align: center;\">What Awaits You:</span></p><ul data-path-to-node=\"9\"><li><p data-path-to-node=\"9,0,0\">The Playas: putting a face to the pain</p></li><li><p data-path-to-node=\"9,3,0\"><b data-path-to-node=\"9,3,0\" data-index-in-node=\"0\">Standings:</b>&nbsp;dedicated to determining the truth</p></li><li><p data-path-to-node=\"9,0,0\">OFC/BRC: the birthplace of bragging rights</p></li><li><p data-path-to-node=\"9,0,0\">Trophy Case: the gifts to greatness</p></li><li><b data-path-to-node=\"9,1,0\" data-index-in-node=\"0\" style=\"font-size: 0.85rem; letter-spacing: 0.02em;\">Hall of Records:</b><span style=\"font-size: 0.85rem; letter-spacing: 0.02em;\">&nbsp;</span><span style=\"font-size: 0.85rem; letter-spacing: 0.02em;\">where warriors are immortalized</span></li></ul><div><b data-path-to-node=\"11\" data-index-in-node=\"0\" style=\"text-align: center; font-size: 0.82rem; letter-spacing: 0.02em;\"><br></b></div><div style=\"text-align: center;\"><b data-path-to-node=\"11\" data-index-in-node=\"0\" style=\"text-align: center; font-size: 0.82rem; letter-spacing: 0.02em;\">Go forth, and bask in the light.</b></div><div style=\"text-align: center;\"><span data-path-to-node=\"11\" data-index-in-node=\"0\" style=\"text-align: center; letter-spacing: 0.02em;\"><font size=\"5\"><b>Welcome to the OFL</b></font></span></div>",
-    "style": "dispatch",
-    "position": "",
-    "ribbonLayout": "float",
-    "marqueeLabel": "",
-    "showMarqueeLabel": true,
-    "marqueeLabelColor": "",
-    "marqueeSpeed": "medium",
-    "entryAnimation": "slide-up",
-    "idleAnimation": "shimmer",
-    "letterheadUrl": "",
-    "eyebrow": "From the Office of the Commissioner",
-    "letterheadHeight": "",
-    "watermarkUrl": "assets/logos/ofl-shield.png",
-    "watermarkOpacity": 0.2,
-    "showDismiss": true,
-    "active": true,
-    "startDate": "2026-03-13T00:00",
-    "endDate": "2026-03-16T00:00",
-    "pages": [
-      "home"
-    ],
-    "dismissBehavior": "session",
     "autoDismiss": false,
     "autoDismissSecs": 10
   }
