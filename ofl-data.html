@@ -10,6 +10,8 @@
   <script src="ofl-pin.js"></script>
   <script src="admin.js"></script>
   <script src="ofl-data.js"></script>
+  <script>window.OFL_ANN_NO_BOOT = true;</script>
+  <script src="announcements.js"></script>
 </head>
 <body class="admin-page-body">
   <div id="versionLockBanner" class="version-lock-banner" style="display:none;">
@@ -125,6 +127,19 @@
         <span class="admin-section-toggle">&#x25BC;</span>
       </div>
       <div class="admin-section-body" id="deskBody"></div>
+    </section>
+
+    <!-- ══════════════════════════════════════════════════════
+         TOP-LEVEL: ANNOUNCEMENTS (#/announcements)
+         Filled in by annRender(). Saved in ofl-data.js.
+    ══════════════════════════════════════════════════════════ -->
+    <section class="admin-section admin-top-section ann-section" id="annSection">
+      <div class="admin-section-header">
+        <span class="admin-section-label">Announcements</span>
+        <span class="admin-section-toggle">&#x25BC;</span>
+      </div>
+      <div class="admin-section-body" id="annBody"></div>
+      <input type="file" id="annLegacyFile" accept=".js" hidden />
     </section>
 
 
@@ -452,6 +467,8 @@
 .export-guard label { display: flex; align-items: center; gap: 0.6rem; font-family: var(--font-body); font-size: 0.72rem; color: var(--accent); cursor: pointer; }
 .export-guard input { width: 16px; height: 16px; accent-color: #c0392b; flex-shrink: 0; }
 #exportModal .modal-footer .btn[disabled] { opacity: 0.35; cursor: not-allowed; }
+.brc-rc { display: flex; flex-wrap: wrap; gap: 0.5rem 1.1rem; }
+.brc-rc-o { display: inline-flex; align-items: center; gap: 0.45rem; min-height: 32px; font-family: var(--font-body); font-size: 0.68rem; letter-spacing: 0.15em; color: var(--accent); cursor: pointer; }
 .desk-item-text {
   flex: 1 1 220px;
   min-width: 0;
@@ -963,6 +980,119 @@
   #wkInModal .modal-body { padding: 1rem; }
   .wkin-foot .btn { flex: 1 1 auto; }
 }
+/* ── Export window on phones: both buttons fit (was cut off at the left) ── */
+@media (max-width: 600px) {
+  #exportModal { padding: 0.8rem; }
+  #exportModal .modal-footer { flex-wrap: wrap; padding: 0.9rem 1rem; }
+  #exportModal .modal-footer .btn { flex: 1 1 auto; white-space: normal; }
+  #exportModal .modal-body { padding: 1rem; }
+}
+
+/* ══ ANNOUNCEMENTS (#/announcements) ══ */
+.ann-intro, .ann-help { font-family: var(--font-body); font-size: 0.78rem; line-height: 1.6; color: var(--accent-dim); max-width: 760px; }
+.ann-intro b { color: var(--accent); font-weight: 500; }
+.ann-help { font-size: 0.7rem; margin-top: 0.4rem; }
+.ann-muted { font-family: var(--font-body); font-size: 0.68rem; color: var(--accent-dim); }
+.ann-warn { color: #f0c040; }
+.ann-group { display: flex; flex-direction: column; gap: 0.45rem; margin-bottom: 1.4rem; }
+.ann-group-label { font-family: var(--font-body); font-size: 0.58rem; letter-spacing: 0.4em; text-transform: uppercase; color: var(--accent-dim); }
+.ann-group-label span { opacity: 0.6; margin-left: 0.3em; }
+.ann-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.7rem 1rem; padding: 0.85rem 1rem; border: 1px solid var(--drawer-border); background: rgba(255,255,255,0.02); }
+.ann-row.is-live { border-left: 2px solid rgba(100,200,100,0.6); }
+.ann-row.is-scheduled { border-left: 2px solid rgba(232,200,100,0.6); }
+.ann-row.is-ended { opacity: 0.6; }
+.ann-row.is-suggest { border-color: rgba(232,200,100,0.35); background: rgba(232,200,100,0.04); }
+.ann-row-tog { flex-shrink: 0; }
+.ann-row-main { flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 0.3rem; }
+.ann-row-top { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.ann-row-title { font-family: var(--font-display); font-size: 1.15rem; line-height: 1.2; color: var(--accent); overflow-wrap: anywhere; }
+a.ann-row-title:hover { text-decoration: underline; text-underline-offset: 3px; }
+.ann-row-meta { font-family: var(--font-body); font-size: 0.7rem; letter-spacing: 0.04em; color: var(--accent-dim); overflow-wrap: anywhere; }
+.ann-row-warn { font-family: var(--font-body); font-size: 0.7rem; color: #f0c040; }
+.ann-row-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.ann-legacy { display: flex; flex-wrap: wrap; align-items: center; gap: 0.7rem 1rem; padding: 0.85rem 1rem; margin-bottom: 1.4rem; border: 1px dashed rgba(232,232,232,0.25); }
+.ann-legacy p { flex: 1 1 260px; font-family: var(--font-body); font-size: 0.75rem; color: var(--accent); }
+.ann-foot-tools { margin-top: 0.8rem; display: flex; gap: 0.5rem; flex-wrap: wrap; }
+
+/* New: template cards */
+.ann-tpls { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 0.8rem; margin-top: 1rem; }
+.ann-tpl { display: flex; flex-direction: column; gap: 0.5rem; padding: 1.1rem 1.1rem 1rem; border: 1px solid var(--drawer-border); background: rgba(255,255,255,0.02); }
+.ann-tpl-name { font-family: var(--font-display); font-size: 1.3rem; color: var(--accent); }
+.ann-tpl-blurb { font-family: var(--font-body); font-size: 0.74rem; line-height: 1.5; color: var(--accent-dim); flex: 1; }
+.ann-tpl-btns { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.3rem; }
+
+/* Rules */
+.ann-rule-card { border: 1px solid var(--drawer-border); background: rgba(255,255,255,0.02); padding: 1rem 1.1rem; margin-top: 0.9rem; display: flex; flex-direction: column; gap: 0.8rem; }
+.ann-rule-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 0.8rem; }
+.ann-rule-head > div:first-child { flex: 1 1 260px; }
+.ann-rule-grid { display: flex; flex-direction: column; }
+.ann-rule-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; }
+
+/* Segmented control */
+.ann-seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--drawer-border); }
+.ann-seg-o { position: relative; display: inline-flex; align-items: center; min-height: 36px; padding: 0 0.9rem; cursor: pointer; background: none; border: 0;
+  font-family: var(--font-body); font-size: 0.62rem; letter-spacing: 0.25em; text-transform: uppercase; color: var(--accent-dim); }
+.ann-seg-o + .ann-seg-o { border-left: 1px solid var(--drawer-border); }
+.ann-seg-o input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.ann-seg-o.is-on { color: #0a0a0a; background: var(--accent); }
+.ann-seg-o:focus-within { outline: 1px solid var(--accent); outline-offset: 1px; }
+
+/* Edit page: preview beside the form */
+.ann-ed { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 1.6rem; align-items: start; }
+#annSection, #annSection > .admin-section-body { overflow: visible; }   /* so the preview can stay in view while you scroll the form */
+.ann-ed-pv { position: sticky; top: calc(var(--v2-top, 100px) + 0.6rem); }
+.ann-pv-bar { display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; margin-bottom: 0.6rem; }
+.ann-pv-stage { display: flex; justify-content: center; }
+.ann-pv-frame { position: relative; width: 100%; height: 640px; overflow: hidden; transform: translateZ(0); border: 1px solid var(--drawer-border); background: #0a0a0a; }
+.ann-pv-frame.is-phone { width: 412px; max-width: 100%; height: 740px; }
+.ann-pv-page { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; padding-top: 70px; gap: 12px; opacity: 0.22; pointer-events: none; }
+.ann-pv-page span { font-family: var(--font-display); font-weight: 300; font-size: 64px; color: var(--accent); }
+.ann-pv-page i { width: 70%; height: 80px; border: 1px solid rgba(232,232,232,0.2); }
+.ann-pv-mount { position: absolute; inset: 0; }
+.ann-pv-mount .ann-backdrop { padding: 1.2rem 0; }
+.ann-pv-why { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 2rem; text-align: center;
+  font-family: var(--font-body); font-size: 0.8rem; line-height: 1.6; color: #f0c040; background: rgba(0,0,0,0.6); }
+.ann-pv-status { font-family: var(--font-body); font-size: 0.72rem; line-height: 1.5; color: var(--accent-dim); margin-top: 0.6rem; }
+
+.ann-sec { border: 1px solid var(--drawer-border); padding: 0.4rem 1rem 0.8rem; margin: 0 0 1rem; min-width: 0; }
+.ann-sec legend { padding: 0 0.4rem; font-family: var(--font-body); font-size: 0.58rem; letter-spacing: 0.4em; text-transform: uppercase; color: var(--accent); }
+.ann-f { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 0.4rem 1rem; align-items: center; padding: 0.55rem 0; border-bottom: 1px solid rgba(232,232,232,0.04); }
+.ann-f:last-child { border-bottom: 0; }
+.ann-f-l { display: flex; flex-direction: column; gap: 0.2rem; font-family: var(--font-body); font-size: 0.62rem; letter-spacing: 0.25em; text-transform: uppercase; color: var(--accent-dim); }
+.ann-f-l label { cursor: pointer; }
+.ann-f-h { font-size: 0.6rem; letter-spacing: 0.04em; text-transform: none; color: rgba(232,232,232,0.45); line-height: 1.4; }
+.ann-f-c { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; min-width: 0; }
+.ann-f-c > .admin-input { flex: 1 1 200px; min-width: 0; }
+.ann-f--wide { grid-template-columns: 1fr; }
+.ann-parts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1.2rem; }
+.ann-parts .ann-f { grid-template-columns: minmax(0, 1fr) auto; }
+.ann-parts .ann-f:last-child { border-bottom: 1px solid rgba(232,232,232,0.04); }
+.ann-num { max-width: 90px; flex: 0 0 90px !important; }
+.ann-inline { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; font-family: var(--font-body); font-size: 0.72rem; color: var(--accent-dim); }
+.ann-inline select, .ann-inline input[type="time"] { width: auto; }
+.ann-quick { display: inline-flex; flex-wrap: wrap; gap: 0.3rem; }
+.ann-checks { display: flex; flex-wrap: wrap; gap: 0.4rem 1.1rem; }
+.ann-check { display: inline-flex; align-items: center; gap: 0.45rem; min-height: 32px; font-family: var(--font-body); font-size: 0.75rem; color: var(--accent); cursor: pointer; }
+.ann-check input { width: 16px; height: 16px; accent-color: var(--accent); }
+.ann-live-row { margin-bottom: 0.8rem; padding: 0 1rem; border: 1px solid var(--drawer-border); }
+.ann-rte-bar { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-bottom: 0.4rem; width: 100%; }
+.ann-rte { width: 100%; min-height: 140px; line-height: 1.6; overflow-wrap: anywhere; }
+input[type="color"][data-ann-f] { width: 44px; height: 32px; padding: 0; border: 1px solid var(--drawer-border); background: none; }
+input[type="range"][data-ann-f] { flex: 1 1 200px; accent-color: var(--accent); }
+
+@media (max-width: 900px) {
+  .ann-ed { grid-template-columns: 1fr; }
+  .ann-ed-pv { position: static; }
+  .ann-pv-frame { height: 600px; }
+  .ann-pv-frame.is-phone { height: 680px; }
+}
+@media (max-width: 600px) {
+  .ann-f { grid-template-columns: 1fr; gap: 0.35rem; }
+  .ann-parts { grid-template-columns: 1fr; }
+  .ann-parts .ann-f { grid-template-columns: minmax(0, 1fr) auto; }
+  .ann-row-actions { width: 100%; }
+  .ann-seg-o { padding: 0 0.7rem; letter-spacing: 0.18em; }
+}
 </style>
 <script src="sound.js"></script>
 <script src="menu.js"></script>
@@ -1062,7 +1192,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     /* Live ofl-data.js as loaded by the page, kept untouched for the Commissioner's Desk */
     var LIVE_DATA = (window.OFL_DATA && typeof window.OFL_DATA === 'object')
-      ? JSON.parse(JSON.stringify({ masterRoster: window.OFL_DATA.masterRoster || [], leagueData: window.OFL_DATA.leagueData || [] }))
+      ? JSON.parse(JSON.stringify({ masterRoster: window.OFL_DATA.masterRoster || [], leagueData: window.OFL_DATA.leagueData || [], announcements: window.OFL_DATA.announcements || null }))
       : null;
 
     // Initialize from localStorage if available, otherwise fall back to deployed config
@@ -1073,6 +1203,8 @@ document.addEventListener('DOMContentLoaded', function () {
       try { workingConfig = JSON.parse(_savedData); } catch (e) { workingConfig = null; }
     }
     if (!workingConfig) workingConfig = JSON.parse(JSON.stringify(window.SITE_CONFIG));
+    // Announcements live in ofl-data.js; a browser copy saved before they existed gets them from the file
+    if (!workingConfig.announcements && window.OFL_DATA && window.OFL_DATA.announcements) workingConfig.announcements = JSON.parse(JSON.stringify(window.OFL_DATA.announcements));
 
     var FONTS         = window.FONT_OPTIONS;
     var SCHEMAS       = window.SPORT_STAT_SCHEMAS;
@@ -1085,7 +1217,7 @@ document.addEventListener('DOMContentLoaded', function () {
     workingConfig.masterRoster.forEach(function (m) { MemberFactory.migrate(m); });
 
     /* ── Migrate leagues: add awardImages, customAwards, migrate season.customStats ── */
-    workingConfig.leagueData.forEach(function (lg) { migrateLeague(lg); });
+    workingConfig.leagueData.forEach(function (lg) { migrateLeague(lg); migrateLogos(lg); });
 
     if (workingConfig.theme && workingConfig.theme.hintColor) {
       document.documentElement.style.setProperty('--hint-color', workingConfig.theme.hintColor);
@@ -1899,8 +2031,12 @@ document.addEventListener('DOMContentLoaded', function () {
           '<div class="field-row" id="row_heroTitleImage">' +
             '<div class="field-label">Title Logo<span class="field-hint">Image shown instead of title text when enabled</span></div>' +
             '<div style="display:flex;flex-direction:column;gap:0.5rem;flex:1;">' +
-              '<div style="display:flex;align-items:center;gap:0.75rem;">' +
-                '<input class="admin-input lg-hero-title-image" type="text" value="' + esc(league.heroTitleImage || '') + '" placeholder="assets/logos/ofc.png" style="flex:1;" />' +
+              '<div style="display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap;">' +
+                '<select class="admin-input lg-hero-src" style="width:auto;flex:0 1 auto;" aria-label="Which logo">' +
+                  [['primary', 'Primary logo'], ['alt', 'Alternate logo'], ['custom', 'Custom file']].map(function (o) {
+                    return '<option value="' + o[0] + '"' + ((league.heroTitleImageSource || 'custom') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>';
+                  }).join('') + '</select>' +
+                '<input class="admin-input lg-hero-title-image" type="text" value="' + esc(league.heroTitleImage || '') + '" placeholder="assets/logos/ofc.png" style="flex:1;min-width:160px;"' + ((league.heroTitleImageSource || 'custom') !== 'custom' ? ' readonly title="Set in League Info"' : '') + ' />' +
                 '<input class="admin-input lg-hero-title-image-width" type="number" min="20" max="800" value="' + esc(league.heroTitleImageWidth || '') + '" placeholder="px" style="width:72px;" title="Logo width in pixels" />' +
                 '<label class="toggle-switch" title="Use logo instead of title text">' +
                   '<input type="checkbox" class="lg-use-title-image"' + (pl.useTitleImage ? ' checked' : '') + ' />' +
@@ -1936,6 +2072,14 @@ document.addEventListener('DOMContentLoaded', function () {
         titleImgInput.addEventListener('input', function () {
           league.heroTitleImage = this.value.trim();
           refreshTitleLogoPreview(league.heroTitleImage);
+          markDirty();
+        });
+        // Primary / Alternate come from League Info; Custom keeps its own path
+        sec.querySelector('.lg-hero-src').addEventListener('change', function () {
+          league.heroTitleImageSource = this.value;
+          titleImgInput.readOnly = this.value !== 'custom';
+          titleImgInput.title = this.value !== 'custom' ? 'Set in League Info' : '';
+          syncHeroLogo(league);
           markDirty();
         });
 
@@ -2117,7 +2261,8 @@ document.addEventListener('DOMContentLoaded', function () {
           '<div class="field-row"><div class="field-label">Page Link<span class="field-hint">URL for this league page</span></div><input class="admin-input lg-link" type="text" value="'+esc(league.link||'')+'" /></div>' +
           '<div class="field-row"><div class="field-label">Link Label<span class="field-hint">CTA button text</span></div><input class="admin-input lg-linklabel" type="text" value="'+esc(league.linkLabel||'')+'" /></div>' +
           '<div class="field-row"><div class="field-label">Accent Color<span class="field-hint">Leave blank to use global</span></div><div class="color-field"><input class="color-swatch lg-accent-sw" type="color" value="'+(league.accentColor&&league.accentColor.charAt(0)==='#'?league.accentColor:'#e8e8e8')+'" /><input class="admin-input lg-accent" type="text" value="'+esc(league.accentColor||'')+'" placeholder="#e8e8e8" /></div></div>' +
-          '<div class="field-row"><div class="field-label">League Logo<span class="field-hint">Filepath to logo image</span></div><input class="admin-input lg-logo" type="text" value="'+esc(league.logo||'')+'" placeholder="assets/logos/ofc.png" /></div>' +
+          '<div class="field-row"><div class="field-label">Primary Logo<span class="field-hint">Filepath to logo image. Used on the landing card and announcements</span></div><input class="admin-input lg-logo" type="text" value="'+esc(league.logo||'')+'" placeholder="assets/logos/ofc.png" /></div>' +
+          '<div class="field-row"><div class="field-label">Alternate Logo<span class="field-hint">Optional second logo. Pick it for the page title (Page &amp; Theme) or an announcement</span></div><input class="admin-input lg-logo-alt" type="text" value="'+esc(league.logoAlt||'')+'" placeholder="assets/logos/ofc-patch.png" /></div>' +
           '<div class="field-row"><div class="field-label">Logo on Landing Card<span class="field-hint">Show logo image instead of league name on the home page card</span></div><label class="toggle-switch"><input class="lg-card-logo-toggle" type="checkbox"'+(league.cardLogoOnLanding?' checked':'')+' /><span class="toggle-track"></span></label></div>' +
           '<div class="field-row"><div class="field-label">Landing Card Logo Size<span class="field-hint">Max width in px (e.g. 120)</span></div><input class="admin-input lg-card-logo-size" type="number" min="20" max="400" value="'+esc(String(league.cardLogoSize||'120'))+'" placeholder="120" style="max-width:100px;" /></div>';
 
@@ -2137,7 +2282,12 @@ document.addEventListener('DOMContentLoaded', function () {
         sec.querySelector('.lg-season').addEventListener('input', function () { league.season = this.value; markDirty(); });
         sec.querySelector('.lg-link').addEventListener('input', function () { league.link = this.value; markDirty(); });
         sec.querySelector('.lg-linklabel').addEventListener('input', function () { league.linkLabel = this.value; markDirty(); });
-        sec.querySelector('.lg-logo').addEventListener('input', function () { league.logo = this.value; markDirty(); });
+        sec.querySelector('.lg-logo').addEventListener('input', function () { league.logo = this.value; syncHeroLogo(league); markDirty(); });
+        sec.querySelector('.lg-logo-alt').addEventListener('input', function () {
+          league.logoAlt = this.value.trim();
+          if (!league.logoAlt) delete league.logoAlt;
+          syncHeroLogo(league); markDirty();
+        });
         sec.querySelector('.lg-card-logo-toggle').addEventListener('change', function () { league.cardLogoOnLanding = this.checked; markDirty(); });
         sec.querySelector('.lg-card-logo-size').addEventListener('input', function () { league.cardLogoSize = parseInt(this.value, 10) || 120; markDirty(); });
         var swEl = sec.querySelector('.lg-accent-sw');
@@ -3164,6 +3314,31 @@ document.addEventListener('DOMContentLoaded', function () {
             deriveFromStandings(); markDirty();
           });
           sec.appendChild(twRow);
+
+          /* Round Complete switches — season.brcRoundsComplete = { R64: true, … }.
+             Announcements (Round Leader) treat a round as over only once it's on. */
+          var BRC_RC = [['R64', 'R64'], ['R32', 'R32'], ['S16', 'S16'], ['E8', 'E8'], ['F4', 'F4'], ['Final', 'Final']];
+          var rcWrap = document.createElement('div');
+          rcWrap.className = 'field-row brc-rc-row';
+          rcWrap.setAttribute('data-desk', 'brc-rounds');
+          rcWrap.innerHTML = '<div class="field-label">Round Complete' +
+              '<span class="field-hint">Turn a round on once every game in it is final. The Round Leader announcement uses these</span></div>' +
+            '<div class="brc-rc">' + BRC_RC.map(function (r) {
+              return '<label class="brc-rc-o"><span class="toggle-switch"><input type="checkbox" data-rc="' + r[0] + '"' + ((season.brcRoundsComplete || {})[r[0]] ? ' checked' : '') + ' /><span class="toggle-track"></span></span>' + r[1] + '</label>';
+            }).join('') + '</div>';
+          rcWrap.addEventListener('change', function (e) {
+            var k = e.target.getAttribute('data-rc');
+            if (!k) return;
+            if (e.target.checked) {
+              if (!season.brcRoundsComplete) season.brcRoundsComplete = {};
+              season.brcRoundsComplete[k] = true;
+            } else if (season.brcRoundsComplete) {
+              delete season.brcRoundsComplete[k];
+              if (!Object.keys(season.brcRoundsComplete).length) delete season.brcRoundsComplete;
+            }
+            markDirty();
+          });
+          sec.appendChild(rcWrap);
         }
 
         var standingsContainer = document.createElement('div');
@@ -4274,6 +4449,9 @@ document.addEventListener('DOMContentLoaded', function () {
     function processImportText(text) {
         try {
 
+          // ── Old announcements file (announcements-admin.html) ──
+          if (/\bOFL_ANNOUNCEMENTS\b/.test(text) && !/\bOFL_DATA\b/.test(text)) { annImportLegacyText(text, 'ofl-announcements.js'); return; }
+
           // ── Check for BRC Standings import first ──────────────
           var brcImport = extractBrcStandingsImport(text);
           if (brcImport) {
@@ -4381,6 +4559,7 @@ document.addEventListener('DOMContentLoaded', function () {
           var snapImp = historySave('Before importing ' + source);
           if (parsed.masterRoster) workingConfig.masterRoster = parsed.masterRoster;
           if (parsed.leagueData)   workingConfig.leagueData   = parsed.leagueData;
+          if (parsed.announcements) workingConfig.announcements = parsed.announcements;
           localStorage.setItem('ofc_data_config', JSON.stringify(workingConfig));
           if (window.SITE_CONFIG) {
             window.SITE_CONFIG.masterRoster = workingConfig.masterRoster;
@@ -4389,6 +4568,7 @@ document.addEventListener('DOMContentLoaded', function () {
           populateAllFields(); markClean(); unlockVersion();
           var wcRemoved = cleanOfcWildcards();
           if (clearActiveOfcChampion(wcRemoved ? 9000 : 2600)) populateAllFields();
+          if (typeof annRefresh === 'function') annRefresh();
           showUndoToast('\u2713  Imported from ' + source + ' \u2014 ' + (workingConfig.masterRoster||[]).length + ' members, ' + (workingConfig.leagueData||[]).length + ' leagues', snapImp);
         } catch (err) {
           showToast('\u2717  Import failed: ' + err.message, 5000);
@@ -4543,6 +4723,7 @@ document.addEventListener('DOMContentLoaded', function () {
         masterRoster: cfg.masterRoster || [],
         leagueData:   cfg.leagueData   || []
       };
+      if (cfg.announcements) dataExport.announcements = cfg.announcements;
       return [
         '/**',
         ' * ============================================================',
@@ -4560,6 +4741,7 @@ document.addEventListener('DOMContentLoaded', function () {
         'if (window.SITE_CONFIG) {',
         '  window.SITE_CONFIG.masterRoster = OFL_DATA.masterRoster;',
         '  window.SITE_CONFIG.leagueData   = OFL_DATA.leagueData;',
+        '  if (OFL_DATA.announcements) window.SITE_CONFIG.announcements = OFL_DATA.announcements;',
         '}',
       ].join('\n');
     }
@@ -4683,6 +4865,7 @@ document.addEventListener('DOMContentLoaded', function () {
           out['ss:' + lg.id + ':' + ssn.id] = { label: (lg.name || 'League') + ' ' + (ssn.year || '?'), sig: JSON.stringify(deskNorm(ssn) || null) };
         });
       });
+      if (data.announcements) out.ann = { label: 'Announcements', sig: JSON.stringify(deskNorm(data.announcements) || null) };
       return out;
     }
 
@@ -4707,7 +4890,7 @@ document.addEventListener('DOMContentLoaded', function () {
       if (!deskLiveCache) {
         var copy = JSON.parse(JSON.stringify(LIVE_DATA));
         copy.masterRoster.forEach(function (m) { MemberFactory.migrate(m); });
-        copy.leagueData.forEach(function (lg) { migrateLeague(lg); });
+        copy.leagueData.forEach(function (lg) { migrateLeague(lg); migrateLogos(lg); });
         var areas = deskAreas(copy);
         deskLiveCache = { areas: areas, hash: deskHash(areas) };
       }
@@ -4752,10 +4935,12 @@ document.addEventListener('DOMContentLoaded', function () {
           var copy = JSON.parse(JSON.stringify(LIVE_DATA));
           workingConfig.masterRoster = copy.masterRoster;
           workingConfig.leagueData   = copy.leagueData;
+          if (copy.announcements) workingConfig.announcements = copy.announcements; else delete workingConfig.announcements;
           workingConfig.masterRoster.forEach(function (m) { MemberFactory.migrate(m); });
-          workingConfig.leagueData.forEach(function (lg) { migrateLeague(lg); });
+          workingConfig.leagueData.forEach(function (lg) { migrateLeague(lg); migrateLogos(lg); });
           localStorage.setItem('ofc_data_config', JSON.stringify(workingConfig));
           window.SITE_CONFIG = JSON.parse(JSON.stringify(workingConfig));
+          if (typeof annRefresh === 'function') annRefresh();
           var m = deskMeta(); m.liveSeen = deskLive().hash; delete m.exported; deskSaveMeta(m);
           populateAllFields(); markClean();
           var wcRemoved = cleanOfcWildcards();
@@ -5059,6 +5244,9 @@ document.addEventListener('DOMContentLoaded', function () {
       }
 
       /* Scores tool — the OFC import tool and Paste Import */
+      /* Announcements — suggestions from the data, live count, problems */
+      html += annDeskGroup(btn, item, group);
+
       html += group('Scores tool', item('ok', 'OFC import tool',
         'Opens ' + scoresToolPath() + ' in a new tab. Send to Editor there brings the week back here to review. ' +
         'Copied the code instead? Use Paste import.',
@@ -5172,7 +5360,7 @@ document.addEventListener('DOMContentLoaded', function () {
     /* Copy the data now (before the caller changes it); writing happens in the background.
        Returns { data, done } — data is the copy, done settles when it's stored. */
     function historySave(reason) {
-      var data = JSON.stringify({ masterRoster: workingConfig.masterRoster || [], leagueData: workingConfig.leagueData || [] });
+      var data = JSON.stringify({ masterRoster: workingConfig.masterRoster || [], leagueData: workingConfig.leagueData || [], announcements: workingConfig.announcements || null });
       var snap = { data: data };
       var areas = histAreaMap(workingConfig), now = Date.now();
       // Compare by content, so copies that differ only in editor housekeeping count as the same point
@@ -5229,12 +5417,14 @@ document.addEventListener('DOMContentLoaded', function () {
       historyNote(historySave((isUndo ? 'Before undoing: ' : 'Before restoring: ') + label), (isUndo ? 'Undid: ' : 'Restored: ') + label);
       workingConfig.masterRoster = parsed.masterRoster || [];
       workingConfig.leagueData   = parsed.leagueData   || [];
+      if (parsed.announcements !== undefined) workingConfig.announcements = parsed.announcements || undefined;   // older points have none: keep yours
       workingConfig.masterRoster.forEach(function (m) { MemberFactory.migrate(m); });
-      workingConfig.leagueData.forEach(function (lg) { migrateLeague(lg); });
+      workingConfig.leagueData.forEach(function (lg) { migrateLeague(lg); migrateLogos(lg); });
       localStorage.setItem('ofc_data_config', JSON.stringify(workingConfig));
       window.SITE_CONFIG = JSON.parse(JSON.stringify(workingConfig));
       populateAllFields();
       markDirty();
+      if (typeof annRefresh === 'function') annRefresh();
       showToast('\u2713  ' + (isUndo ? 'Undone: ' : 'Restored: ') + label, 3500);
       renderDesk();
     }
@@ -5606,7 +5796,8 @@ document.addEventListener('DOMContentLoaded', function () {
         localStorage.setItem(PV_KEY, JSON.stringify({
           t: Date.now(),
           masterRoster: workingConfig.masterRoster || [],
-          leagueData:   workingConfig.leagueData   || []
+          leagueData:   workingConfig.leagueData   || [],
+          announcements: workingConfig.announcements || null
         }));
         return true;
       } catch (e) {
@@ -5710,6 +5901,7 @@ document.addEventListener('DOMContentLoaded', function () {
       });
       var r = { page: p[0] || 'desk' };
       if (r.page === 'roster') r.mid = p[1] || '';
+      if (r.page === 'announcements') { r.tab = p[1] || 'list'; r.id = p[2] || ''; }
       if (r.page === 'league') {
         r.lgid = p[1] || '';
         if (p[2] === 'season') { r.sid = p[3] || ''; r.tab = p[4] || 'overview'; r.week = p[5] ? parseInt(p[5], 10) : 0; }
@@ -5889,6 +6081,8 @@ document.addEventListener('DOMContentLoaded', function () {
         return out;
       }
 
+      if (r.page === 'announcements') return annResolveRoute(r, out, act);
+
       // Desk (home)
       var ds = document.getElementById('deskSection');
       out.targets = ds ? [ds] : [];
@@ -6048,6 +6242,7 @@ document.addEventListener('DOMContentLoaded', function () {
     function v2RenderNav(r) {
       if (!v2Nav) return;
       var html = '<li><a href="#/desk" class="drawer-link' + (r.page === 'desk' ? ' is-on' : '') + '">Commissioner\u2019s Desk</a></li>' +
+        '<li><a href="#/announcements" class="drawer-link' + (r.page === 'announcements' ? ' is-on' : '') + '">Announcements</a></li>' +
         '<li><a href="#/roster" class="drawer-link' + (r.page === 'roster' ? ' is-on' : '') + '">Master Roster</a></li>';
       (workingConfig.leagueData || []).forEach(function (lg) {
         html += '<li><a href="#/league/' + encodeURIComponent(lg.id) + '/info" class="drawer-link' + (r.page === 'league' && r.lgid === lg.id ? ' is-on' : '') + '">' + v2Esc(lg.name || 'New League') + '</a></li>';
@@ -6179,7 +6374,7 @@ document.addEventListener('DOMContentLoaded', function () {
       showConfirm('Undo', 'Go back to ' + histWhen(p.time) + ' (' + histLabel(p) + ')? You can Redo this until you make another change.', function () {
         histGetData(p.id).then(function (data) {
           if (!data) { showToast('\u2717  That restore point is missing', 4000); return; }
-          var before = JSON.stringify({ masterRoster: workingConfig.masterRoster || [], leagueData: workingConfig.leagueData || [] });
+          var before = JSON.stringify({ masterRoster: workingConfig.masterRoster || [], leagueData: workingConfig.leagueData || [], announcements: workingConfig.announcements || null });
           v2Restoring = true;
           try { historyRestore(data, histLabel(p) + ', ' + histWhen(p.time), true); } finally { v2Restoring = false; }
           v2Redo = { data: before };
@@ -6213,7 +6408,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     // ── Image address previews ──────────────────────────────
-    var V2_IMG_FIELDS = '.lg-logo, .team-logo-field, .member-mugshot, .award-img-input, .ca-image, .sr-logo, .stat-image, .s-image';
+    var V2_IMG_FIELDS = '.lg-logo, .lg-logo-alt, .team-logo-field, .member-mugshot, .award-img-input, .ca-image, .sr-logo, .stat-image, .s-image';
     function v2ImgCheck(inp) {
       var pv = inp.parentNode && inp.parentNode.querySelector('.v2-img-pv');
       if (!pv) return;
@@ -6304,7 +6499,7 @@ document.addEventListener('DOMContentLoaded', function () {
         if (v2Busy) return;
         var relevant = muts.some(function (m) {
           var t = m.target;
-          return !(t.id === 'deskBody' || (t.closest && t.closest('#deskBody')));
+          return !(t.id === 'deskBody' || t.id === 'annBody' || (t.closest && (t.closest('#deskBody') || t.closest('#annBody'))));
         });
         if (!relevant) return;
         clearTimeout(v2Timer);
@@ -6314,6 +6509,1014 @@ document.addEventListener('DOMContentLoaded', function () {
       if (!location.hash || location.hash === '#') location.replace('#/desk');
       v2Apply();
     }
+
+    /* ══════════════════════════════════════════════════════
+       LEAGUE LOGOS
+       League Info holds Primary (logo) and Alternate (logoAlt).
+       Page & Theme's title logo picks one of them, or a custom file
+       (heroTitleImageSource). The chosen file is still saved in
+       heroTitleImage, which is what the site pages read.
+    ══════════════════════════════════════════════════════ */
+    // One-time: a title logo that differs from the primary becomes the Alternate
+    function migrateLogos(lg) {
+      if (!lg || lg.heroTitleImageSource) return;
+      var hero = lg.heroTitleImage || '';
+      if (!hero) { lg.heroTitleImageSource = 'custom'; return; }
+      if (hero === lg.logo) { lg.heroTitleImageSource = 'primary'; return; }
+      if (!lg.logoAlt) lg.logoAlt = hero;
+      lg.heroTitleImageSource = hero === lg.logoAlt ? 'alt' : 'custom';
+    }
+    function syncHeroLogo(lg) {
+      var src = lg.heroTitleImageSource || 'custom';
+      if (src === 'custom') return;
+      var path = src === 'alt' ? (lg.logoAlt || '') : (lg.logo || '');
+      if (lg.heroTitleImage === path) return;
+      lg.heroTitleImage = path;
+      document.querySelectorAll('.admin-league-panel[data-lgid="' + deskQ(lg.id) + '"] .lg-hero-title-image').forEach(function (inp) {
+        inp.value = path;
+        inp.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+    }
+
+    /* ══════════════════════════════════════════════════════
+       ANNOUNCEMENTS  (#/announcements)
+       Saved in ofl-data.js as OFL_DATA.announcements:
+         items   — the announcements; announcements.js draws them
+         rules   — per template: Off / Suggest / Auto-post, when it
+                   starts, how long it runs, and card defaults
+         events  — data events already seen (week complete, champion
+                   set…), so each one is suggested or posted once
+         removed — ids deleted here on purpose (Data Safety skips them)
+       The preview runs announcements.js itself (window.OFL_ANN), so
+       what you see here is what the site draws.
+    ══════════════════════════════════════════════════════ */
+    var ANN = window.OFL_ANN || null;
+    var annSection = document.getElementById('annSection');
+    var annBody    = document.getElementById('annBody');
+    var annH = [], annLastKey = '', annPvStop = null, annPvSize = 'desktop', annEditing = null, annPvTimer = null, annFid = 0;
+    var ANN_RULE_TPLS = ['champion', 'regChamp', 'award', 'recap', 'motw', 'roundLeader'];
+    var ANN_CONTENT_KEYS = ['id', 'template', 'active', 'source', 'createdAt', 'leagueId', 'seasonId', 'memberId', 'week', 'round', 'awardKey',
+      'countdownTo', 'startDate', 'endDate', 'startOnWeek', 'endOnWeek', 'eventKey', 'title', 'body'];
+    var ANN_STYLES   = [['dispatch', 'Pop-up'], ['ribbon', 'Ribbon'], ['marquee', 'Marquee']];
+    var ANN_ENTRY    = [['fade-up', 'Fade up'], ['scale-in', 'Scale in'], ['slide-down', 'Slide down'], ['slide-up', 'Slide up'], ['none', 'None']];
+    var ANN_IDLE     = [['none', 'None'], ['pulse', 'Pulse border'], ['shimmer', 'Shimmer']];
+    var ANN_DISMISS  = [['always', 'Every page visit'], ['session', 'Once per visit (back after the browser closes)'], ['permanent', 'Once, then never again']];
+    var ANN_PRIORITY = [['1', 'Lowest'], ['2', 'Low'], ['3', 'Normal'], ['4', 'High'], ['5', 'Top']];
+    var ANN_SPEED    = [['slow', 'Slow'], ['medium', 'Medium'], ['fast', 'Fast'], ['very-fast', 'Very fast']];
+    var ANN_DAYS     = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    var ANN_WHEN = {
+      champion: 'When the current season is marked complete with a champion.',
+      regChamp: 'When every regular-season week of the current season is marked complete.',
+      award:    'When the current season is marked complete: one for each award with a winner saved.',
+      recap:    'When a week is marked complete (completed weeks only).',
+      motw:     'When next week\u2019s matchups are added.',
+      roundLeader: 'When you turn on Round Complete for a BRC round (BRC season \u203a Standings).'
+    };
+    function annStaleLabel(tpl) {
+      return tpl === 'motw' ? 'Until the week is complete' : tpl === 'roundLeader' ? 'Until the next round is complete' : 'Until the next week is complete';
+    }
+    function annHasFootball(tpl) { return annLeaguesFor(tpl).some(function (lg) { return lg.sport === 'football'; }); }
+
+    function annClone(v) { return JSON.parse(JSON.stringify(v)); }
+    function annStore() {
+      var a = workingConfig.announcements;
+      if (!a || typeof a !== 'object' || Array.isArray(a)) a = workingConfig.announcements = { items: Array.isArray(a) ? a : [] };
+      if (!Array.isArray(a.items)) a.items = [];
+      if (!a.rules || typeof a.rules !== 'object') a.rules = {};
+      if (!Array.isArray(a.removed)) a.removed = [];
+      return a;
+    }
+    function annLeague(id) { return (workingConfig.leagueData || []).find(function (l) { return l.id === id; }) || null; }
+    function annLeaguesFor(tpl) {
+      var T = ANN.TEMPLATES[tpl];
+      return (workingConfig.leagueData || []).filter(function (lg) { return !T.sports || T.sports.indexOf(lg.sport) !== -1; });
+    }
+    function annFind(id) { return annStore().items.find(function (x) { return x.id === id; }) || null; }
+    function annLocal(d) {
+      function p(n) { return ('0' + n).slice(-2); }
+      return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':' + p(d.getMinutes());
+    }
+    function annWhenStr(v) {
+      var d = v ? new Date(v) : null;
+      if (!d || isNaN(d)) return '';
+      return d.toLocaleDateString([], { month: 'short', day: 'numeric' }) + ', ' + d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    }
+    function annPagesLabel(pages) {
+      if (!Array.isArray(pages) || !pages.length) return 'Every page';
+      var opts = ANN.pageOptions(workingConfig);
+      return pages.map(function (k) {
+        if (k === 'league:self') return 'This league\u2019s page';
+        var o = opts.find(function (x) { return x.key === k; });
+        return o ? o.label.replace(' league page', '') + (k === 'home' ? '' : ' page') : k;
+      }).join(' + ');
+    }
+    function annPagesFor(pages, lg) {
+      var out = [];
+      (pages || []).forEach(function (p) {
+        var k = p === 'league:self' ? (lg ? ANN.leaguePageKey(lg) : '') : p;
+        if (k && out.indexOf(k) === -1) out.push(k);
+      });
+      return out;
+    }
+
+    /* ── Rules ── */
+    function annRule(tpl) {
+      var a = annStore(), T = ANN.TEMPLATES[tpl], r = a.rules[tpl];
+      if (!r || typeof r !== 'object') r = a.rules[tpl] = {};
+      if (!r.mode) r.mode = tpl === 'motw' ? 'off' : 'suggest';
+      if (!Array.isArray(r.leagues)) r.leagues = annLeaguesFor(tpl).map(function (lg) { return lg.id; });
+      if (!r.start || typeof r.start !== 'object') r.start = { type: 'now', hours: 2, day: 2, time: '09:00' };
+      if (!r.end || typeof r.end !== 'object') r.end = T.stale ? { type: 'stale', days: 3 } : { type: 'days', days: T.days || 3 };
+      return r;
+    }
+    function annDefaultsOnly(it) {
+      var o = {};
+      Object.keys(it).forEach(function (k) { if (ANN_CONTENT_KEYS.indexOf(k) === -1) o[k] = annClone(it[k]); });
+      o.template = it.template;
+      return o;
+    }
+    function annRuleItem(tpl) {
+      var r = annRule(tpl);
+      if (!r.item || typeof r.item !== 'object') {
+        var lg = annLeaguesFor(tpl)[0];
+        var it = ANN.newItem(tpl, lg ? lg.id : '', workingConfig);
+        it.pages = ['league:self'].concat(ANN.TEMPLATES[tpl].homeToo ? ['home'] : []);
+        r.item = annDefaultsOnly(it);
+      }
+      if (!r.item.show) r.item.show = {};
+      return r.item;
+    }
+    function annCopyDefaults(it, defs, lg) {
+      Object.keys(defs).forEach(function (k) { if (ANN_CONTENT_KEYS.indexOf(k) === -1) it[k] = annClone(defs[k]); });
+      it.pages = annPagesFor(defs.pages, lg);
+      return it;
+    }
+    function annStartFrom(st, ref) {
+      if (st.type === 'delay') return new Date(ref.getTime() + Math.max(0, deskNum(st.hours)) * 3600000);
+      if (st.type === 'next') {
+        var d = new Date(ref.getTime()), tm = String(st.time || '09:00').split(':');
+        d.setHours(parseInt(tm[0], 10) || 0, parseInt(tm[1], 10) || 0, 0, 0);
+        d.setDate(d.getDate() + (((parseInt(st.day, 10) || 0) - d.getDay() + 7) % 7));
+        if (d <= ref) d.setDate(d.getDate() + 7);
+        return d;
+      }
+      return ref;
+    }
+    function annRuleText(tpl) {
+      var r = annRule(tpl), s = r.start, e = r.end, parts = [];
+      parts.push(s.type === 'delay' ? 'Starts ' + deskNum(s.hours) + ' hour' + (deskNum(s.hours) === 1 ? '' : 's') + ' later'
+        : s.type === 'next' ? 'Starts the next ' + ANN_DAYS[parseInt(s.day, 10) || 0] + ' at ' + (s.time || '09:00')
+        : s.type === 'week' ? 'Starts when the next OFC week is created'
+        : tpl === 'motw' ? 'Starts when the week is created' : 'Starts right away');
+      parts.push(e.type === 'stale' ? annStaleLabel(tpl).toLowerCase().replace(/^until/, 'runs until')
+        : e.type === 'week' ? 'runs until the next OFC week is created'
+        : e.type === 'none' ? 'no end date' : 'runs ' + deskNum(e.days) + ' day' + (deskNum(e.days) === 1 ? '' : 's'));
+      return parts.join(', ');
+    }
+
+    /* ── Data events (completed weeks only) ── */
+    function annEvents() {
+      var out = [];
+      (workingConfig.leagueData || []).forEach(function (lg) {
+        var ssn = ANN.currentSeason(lg);
+        if (!ssn) return;
+        var base = lg.id + ':' + ssn.id, label = (lg.name || 'League') + ' ' + (ssn.year || '');
+        var foot = lg.sport === 'football';
+        if (ssn.isFinal === true && (ssn.championMemberId || ssn.championTeamName) && ANN.TEMPLATES.champion.sports.indexOf(lg.sport) !== -1)
+          out.push({ key: 'champion:' + base, tpl: 'champion', lg: lg, ssn: ssn, label: label + ' Champion' });
+        if (foot && ANN.regDone(ssn)) out.push({ key: 'regChamp:' + base, tpl: 'regChamp', lg: lg, ssn: ssn, label: label + ' Regular Season Champion' });
+        if (foot) {
+          var latest = ANN.latestCompleteWeek(ssn);
+          (ssn.weeks || []).filter(function (w) { return w.isComplete; }).forEach(function (w) {
+            out.push({ key: 'recap:' + base + ':' + w.weekNumber, tpl: 'recap', lg: lg, ssn: ssn, week: w.weekNumber,
+              latest: !!latest && latest.weekNumber === w.weekNumber, label: label + ' Week ' + w.weekNumber + ' Recap' });
+          });
+          var ow = ANN.openWeek(ssn);
+          if (ow) out.push({ key: 'motw:' + base + ':' + ow.weekNumber, tpl: 'motw', lg: lg, ssn: ssn, week: ow.weekNumber, latest: true,
+            label: label + ' Week ' + ow.weekNumber + ' Matchup of the Week' });
+        }
+        if (lg.sport === 'madness') {
+          var rd = ANN.brcRoundsDone(ssn);
+          rd.forEach(function (r) {
+            out.push({ key: 'roundLeader:' + base + ':' + r, tpl: 'roundLeader', lg: lg, ssn: ssn, round: r, latest: r === rd[rd.length - 1],
+              label: label + ' Leader after the ' + ANN.BRC_ROUNDS[r][1] });
+          });
+        }
+        if (ssn.isFinal === true && ANN.TEMPLATES.award.sports.indexOf(lg.sport) !== -1) {
+          ANN.awardList(lg).forEach(function (aw) {
+            var w = ANN.awardWinner(lg, ssn, aw.key);
+            if (w.mid || w.owner) out.push({ key: 'award:' + base + ':' + aw.key, tpl: 'award', lg: lg, ssn: ssn, awardKey: aw.key, label: label + ' \u00b7 ' + aw.label });
+          });
+        }
+      });
+      return out;
+    }
+    function annFromEvent(ev, rec, how) {
+      var rule = annRule(ev.tpl);
+      var it = annCopyDefaults(ANN.newItem(ev.tpl, ev.lg.id, workingConfig), annRuleItem(ev.tpl), ev.lg);
+      it.template = ev.tpl; it.leagueId = ev.lg.id; it.seasonId = ev.ssn.id;
+      if (ev.week) it.week = String(ev.week);
+      if (ev.round !== undefined) it.round = String(ev.round);
+      if (ev.awardKey) it.awardKey = ev.awardKey;
+      var ref = how === 'auto' && rec && rec.at ? new Date(rec.at) : new Date();
+      if (isNaN(ref)) ref = new Date();
+      var foot = ev.lg.sport === 'football', baseWk = deskNum(ev.week) || ANN.maxWeek(ev.ssn);
+      var sType = rule.start.type === 'week' && !foot ? 'now' : rule.start.type;
+      var start = annStartFrom({ type: sType === 'week' ? 'now' : sType, hours: rule.start.hours, day: rule.start.day, time: rule.start.time }, ref);
+      it.startDate = sType === 'week' ? '' : annLocal(start);
+      it.startOnWeek = sType === 'week' ? baseWk + 1 : '';
+      it.endDate = rule.end.type === 'days' ? annLocal(new Date(start.getTime() + Math.max(1, deskNum(rule.end.days)) * 86400000)) : '';
+      it.endOnWeek = rule.end.type === 'week' && foot ? baseWk + 1 : '';
+      it.endWhenStale = rule.end.type === 'stale';
+      it.active = true; it.source = how; it.eventKey = ev.key;
+      return it;
+    }
+    /* Looks at the data for new events. The first time (no events saved yet)
+       it records what's already true as seen, except the newest things you'd
+       still want: the regular season champion, the latest recap and this
+       week's matchup, which become suggestions. Auto-post never fires on that
+       first look. */
+    function annScan() {
+      if (!ANN) return false;
+      var a = annStore(), evs = annEvents(), now = new Date(), changed = false, posted = [], first = !a.events || typeof a.events !== 'object';
+      if (first) a.events = {};
+      evs.forEach(function (ev) {
+        if (a.events[ev.key]) return;
+        var rule = annRule(ev.tpl), rec = { at: now.toISOString(), state: 'pending' };
+        if (first && !(ev.tpl === 'regChamp' || ((ev.tpl === 'recap' || ev.tpl === 'motw' || ev.tpl === 'roundLeader') && ev.latest))) rec.state = 'baseline';
+        else if (rule.mode === 'off' || rule.leagues.indexOf(ev.lg.id) === -1) rec.state = 'off';
+        else if (rule.mode === 'auto' && !first) {
+          var it = annFromEvent(ev, rec, 'auto');
+          a.items.unshift(it);
+          rec.state = 'auto'; rec.itemId = it.id;
+          posted.push(ev.label);
+        }
+        a.events[ev.key] = rec;
+        changed = true;
+      });
+      if (changed) markDirty();
+      if (posted.length) {
+        setTimeout(function () { showToast('\u2713  Auto-posted: ' + posted.join(', ') + ' \u2014 Export Config to put it on the site', 7000); }, 300);
+        if (v2Route().page === 'announcements') annRefresh();
+      }
+      return changed;
+    }
+    function annPending() {
+      var a = annStore();
+      if (!a.events) return [];
+      var out = [];
+      annEvents().forEach(function (ev) {
+        var rec = a.events[ev.key];
+        if (!rec || rec.state !== 'pending') return;
+        if ((ev.tpl === 'recap' || ev.tpl === 'motw' || ev.tpl === 'roundLeader') && !ev.latest) return;   // a newer week or round replaced it
+        var rule = annRule(ev.tpl);
+        if (rule.mode === 'off' || rule.leagues.indexOf(ev.lg.id) === -1) return;
+        if (!ANN.resolve(annFromEvent(ev, rec, 'suggested'), workingConfig).ok) return;
+        ev.rec = rec;
+        out.push(ev);
+      });
+      return out;
+    }
+    function annApprove(ev, draft) {
+      var snap = historySave('Before adding an announcement');
+      var a = annStore(), it = annFromEvent(ev, ev.rec, 'suggested');
+      if (draft) it.active = false;
+      a.items.unshift(it);
+      a.events[ev.key] = { at: ev.rec.at, state: 'approved', itemId: it.id };
+      markDirty();
+      if (draft) {
+        v2Go('/announcements/edit/' + encodeURIComponent(it.id));
+        showToast('Saved as a draft. Turn on Live when it\u2019s ready.', 4000);
+      } else {
+        annRefresh();
+        showUndoToast('\u2713  Added: ' + ev.label + ' \u2014 Export Config to put it on the site', snap);
+      }
+      renderDesk();
+    }
+    function annDismiss(ev) {
+      var a = annStore();
+      a.events[ev.key] = { at: ev.rec.at, state: 'dismissed' };
+      markDirty();
+      annRefresh();
+      renderDesk();
+      showToast('Dismissed: ' + ev.label, 3000);
+    }
+
+    /* ── Items ── */
+    function annTitle(it) {
+      var T = ANN.TEMPLATES[it.template] || { label: 'Announcement' };
+      var r = ANN.resolve(it, workingConfig);
+      if (r.ok) {
+        var vm = r.vm;
+        var t = vm.legacy ? vm.headline : [vm.kicker, vm.headline || (vm.ribbon && vm.ribbon.body)].filter(Boolean).join(' \u00b7 ');
+        if (t) return t;
+      }
+      return it.title || it.headline || T.label;
+    }
+    function annCreate(tpl, lgId) {
+      var a = annStore(), lg = annLeague(lgId);
+      var it = ANN.newItem(tpl, lgId, workingConfig);
+      if (ANN.TEMPLATES[tpl].event && annRule(tpl).item) annCopyDefaults(it, annRule(tpl).item, lg);
+      it.active = false;
+      a.items.unshift(it);
+      markDirty();
+      v2Go('/announcements/edit/' + encodeURIComponent(it.id));
+    }
+    function annDup(id) {
+      var a = annStore(), i = a.items.findIndex(function (x) { return x.id === id; });
+      if (i < 0) return;
+      var copy = annClone(a.items[i]);
+      copy.id = ANN.newId(); copy.active = false; copy.source = 'manual'; copy.createdAt = new Date().toISOString();
+      delete copy.eventKey;
+      a.items.splice(i + 1, 0, copy);
+      markDirty();
+      showToast('\u2713  Duplicated as a draft', 2500);
+      v2Go('/announcements/edit/' + encodeURIComponent(copy.id));
+    }
+    function annDelete(id) {
+      var a = annStore(), i = a.items.findIndex(function (x) { return x.id === id; });
+      if (i < 0) return;
+      var title = annTitle(a.items[i]);
+      showConfirm('Delete Announcement', 'Delete \u201c' + title + '\u201d? A restore point is saved first, so Undo works.', function () {
+        var snap = historySave('Before deleting an announcement');
+        a.items.splice(i, 1);
+        if (a.removed.indexOf(id) === -1) a.removed.push(id);
+        if (a.removed.length > 300) a.removed = a.removed.slice(-300);
+        markDirty();
+        if (v2Route().page === 'announcements' && v2Route().tab === 'edit') v2Go('/announcements'); else annRefresh();
+        renderDesk();
+        showUndoToast('\u2713  Deleted: ' + title, snap);
+      });
+    }
+
+    /* ── Old announcements tool (announcements-admin.html) ── */
+    function annLegacyLocal() {
+      try { var arr = JSON.parse(localStorage.getItem('ofc_announcements') || 'null'); return Array.isArray(arr) ? arr : []; } catch (e) { return []; }
+    }
+    function annLegacyNew(list) {
+      var a = annStore(), have = a.items.map(function (x) { return x.id; });
+      return (list || []).filter(function (o) { return o && typeof o === 'object' && (!o.id || (have.indexOf(o.id) === -1 && a.removed.indexOf(o.id) === -1)); });
+    }
+    function annImportLegacy(list, from) {
+      var fresh = annLegacyNew(list);
+      if (!fresh.length) { showToast('Nothing new to bring over \u2014 those are already here', 3500); return; }
+      var snap = historySave('Before bringing over old announcements');
+      var a = annStore();
+      fresh.forEach(function (o) { a.items.push(ANN.migrateLegacy(o)); });
+      markDirty();
+      annRefresh();
+      showUndoToast('\u2713  Brought over ' + fresh.length + ' announcement' + (fresh.length === 1 ? '' : 's') + ' from ' + from + ' as Notice' + (fresh.length === 1 ? '' : 's'), snap);
+    }
+    function annImportLegacyText(text, from) {
+      if (!ANN) { showToast('\u2717  announcements.js didn\u2019t load, so old announcements can\u2019t be read', 5000); return; }
+      var arr = null;
+      try { arr = new Function('var OFL_ANNOUNCEMENTS; ' + text + '\n; return OFL_ANNOUNCEMENTS;')(); } catch (e) { arr = null; }
+      if (!Array.isArray(arr)) { showToast('\u2717  Couldn\u2019t find announcements in that file', 4000); return; }
+      v2Go('/announcements');
+      annImportLegacy(arr, from || 'ofl-announcements.js');
+    }
+
+    /* ── Rendering helpers ── */
+    function annHnd(fn) { annH.push(fn); return annH.length - 1; }
+    function annBtn(label, fn, kind) {
+      return '<button type="button" class="btn btn-sm' + (kind === 'primary' ? ' btn-primary' : kind === 'danger' ? ' btn-danger' : '') + '" data-ah="' + annHnd(fn) + '">' + esc(label) + '</button>';
+    }
+    function annStatusPill(st) {
+      var m = { live: ['on', 'Live'], scheduled: ['gold', 'Scheduled'], draft: ['', 'Draft'], ended: ['off', 'Ended'] }[st] || ['', st];
+      return '<span class="v2-pill' + (m[0] ? ' v2-pill--' + m[0] : '') + '">' + m[1] + '</span>';
+    }
+    function annRange(it) {
+      var s = annWhenStr(it.startDate), e = annWhenStr(it.endDate);
+      var end = deskNum(it.endOnWeek) ? 'until Week ' + deskNum(it.endOnWeek) + ' is created' : e ? 'until ' + e
+        : it.endWhenStale ? annStaleLabel(it.template).toLowerCase() : 'no end date';
+      var start = deskNum(it.startOnWeek) ? 'starts when Week ' + deskNum(it.startOnWeek) + ' is created' : s ? 'from ' + s : 'starts when turned on';
+      return start + ', ' + end;
+    }
+    function annNextWeek(o) {
+      var lg = annLeague(o.leagueId);
+      if (!lg || lg.sport !== 'football') return 0;
+      var ssn = o.seasonId && o.seasonId !== 'auto' ? (lg.seasons || []).find(function (x) { return x.id === o.seasonId; }) : ANN.currentSeason(lg);
+      if (!ssn) return 0;
+      if ((o.template === 'recap' || o.template === 'motw') && o.week && o.week !== 'auto') return deskNum(o.week) + 1;
+      return ANN.maxWeek(ssn) + 1;
+    }
+    function annStartMode(o) { return deskNum(o.startOnWeek) ? 'week' : o.startDate ? 'date' : 'now'; }
+    function annEndMode(o) { return deskNum(o.endOnWeek) ? 'week' : o.endDate ? 'date' : o.endWhenStale ? 'stale' : 'none'; }
+    function annGet(obj, path) { return path.split('.').reduce(function (o, k) { return o == null ? undefined : o[k]; }, obj); }
+    function annSet(obj, path, v) {
+      var ks = path.split('.'), o = obj;
+      for (var i = 0; i < ks.length - 1; i++) { if (!o[ks[i]] || typeof o[ks[i]] !== 'object') o[ks[i]] = {}; o = o[ks[i]]; }
+      o[ks[ks.length - 1]] = v;
+    }
+    function fld(label, hint, ctl, cls) {
+      var id = 'annf' + (++annFid);
+      return '<div class="ann-f' + (cls ? ' ' + cls : '') + '"><div class="ann-f-l"><label for="' + id + '">' + esc(label) + '</label>' +
+        (hint ? '<span class="ann-f-h">' + esc(hint) + '</span>' : '') + '</div><div class="ann-f-c">' + ctl.replace('%ID%', id) + '</div></div>';
+    }
+    function iText(path, val, ph, type) {
+      return '<input id="%ID%" class="admin-input" type="' + (type || 'text') + '" data-ann-f="' + path + '" value="' + esc(val == null ? '' : val) + '" placeholder="' + esc(ph || '') + '" autocomplete="off" />';
+    }
+    function iArea(path, val, ph) { return '<textarea id="%ID%" class="admin-input admin-textarea" rows="3" data-ann-f="' + path + '" placeholder="' + esc(ph || '') + '">' + esc(val || '') + '</textarea>'; }
+    function iSel(path, val, opts) {
+      return '<select id="%ID%" class="admin-input" data-ann-f="' + path + '">' + opts.map(function (o) {
+        return '<option value="' + esc(o[0]) + '"' + (String(o[0]) === String(val) ? ' selected' : '') + '>' + esc(o[1]) + '</option>';
+      }).join('') + '</select>';
+    }
+    function iTog(path, on, attr) {
+      return '<label class="toggle-switch"><input id="%ID%" type="checkbox" ' + (attr || 'data-ann-f="' + path + '"') + (on ? ' checked' : '') + ' /><span class="toggle-track"></span></label>';
+    }
+    function iNum(path, val, min, max) { return '<input id="%ID%" class="admin-input ann-num" type="number" min="' + min + '" max="' + max + '" step="1" data-ann-f="' + path + '" value="' + esc(val) + '" />'; }
+    function iSeg(name, path, val, opts, attr) {
+      return '<div class="ann-seg" role="radiogroup">' + opts.map(function (o) {
+        var on = String(o[0]) === String(val);
+        return '<label class="ann-seg-o' + (on ? ' is-on' : '') + '"><input type="radio" name="' + name + '" value="' + esc(o[0]) + '" ' + (attr || 'data-ann-f="' + path + '"') + (on ? ' checked' : '') + ' />' + esc(o[1]) + '</label>';
+      }).join('') + '</div>';
+    }
+    function annLogoOpts(lg) {
+      var hasAlt = !lg || !!lg.logoAlt;
+      return [['primary', 'Primary logo'], ['alt', 'Alternate logo' + (hasAlt ? '' : ' (none set, uses Primary)')]];
+    }
+    function annSlider(path, val, min, max) {
+      return '<input id="%ID%" type="range" min="' + min + '" max="' + max + '" step="2" data-ann-f="' + path + '" data-ann-px="1" value="' + esc(val) + '" />';
+    }
+    function annSec(title, inner) { return '<fieldset class="ann-sec"><legend>' + esc(title) + '</legend>' + inner + '</fieldset>'; }
+
+    /* ── List ── */
+    function annSuggestRow(ev) {
+      return '<div class="ann-row is-suggest"><div class="ann-row-main"><div class="ann-row-top"><span class="v2-pill v2-pill--gold">Suggested</span>' +
+        '<span class="v2-pill">' + esc(ANN.TEMPLATES[ev.tpl].label) + '</span></div>' +
+        '<div class="ann-row-title">' + esc(ev.label) + '</div>' +
+        '<div class="ann-row-meta">' + esc(annRuleText(ev.tpl) + ' \u00b7 ' + annPagesLabel(annPagesFor(annRuleItem(ev.tpl).pages, ev.lg))) + '</div></div>' +
+        '<div class="ann-row-actions">' + annBtn('Approve', function () { annApprove(ev); }, 'primary') + annBtn('Edit first', function () { annApprove(ev, true); }) +
+        annBtn('Dismiss', function () { annDismiss(ev); }) + '</div></div>';
+    }
+    function annRow(it) {
+      var T = ANN.TEMPLATES[it.template] || { label: 'Announcement' }, st = ANN.statusFor(it, workingConfig), r = ANN.resolve(it, workingConfig);
+      var lg = annLeague(it.leagueId);
+      var styleL = (ANN_STYLES.find(function (s) { return s[0] === it.style; }) || ANN_STYLES[0])[1];
+      var meta = [lg ? lg.name : '', styleL, annPagesLabel(it.pages), annRange(it)].filter(Boolean).join(' \u00b7 ');
+      var warn = !r.ok ? '<div class="ann-row-warn">' + (r.code === 'over' ? 'Ended: ' : r.code === 'wait' ? 'Waiting: ' : 'Won\u2019t show: ') + esc(r.why) + '</div>' : '';
+      var href = '#/announcements/edit/' + encodeURIComponent(it.id);
+      return '<div class="ann-row is-' + st + '">' +
+        '<label class="toggle-switch ann-row-tog" title="Live"><input type="checkbox" data-ann-live="' + esc(it.id) + '"' + (it.active ? ' checked' : '') + ' aria-label="Live: ' + esc(annTitle(it)) + '" /><span class="toggle-track"></span></label>' +
+        '<div class="ann-row-main"><div class="ann-row-top"><span class="v2-pill">' + esc(T.label) + '</span>' + annStatusPill(st) +
+          (it.source === 'auto' ? '<span class="v2-pill">Auto-posted</span>' : it.source === 'imported' ? '<span class="v2-pill">From old tool</span>' : '') + '</div>' +
+        '<a class="ann-row-title" href="' + href + '">' + esc(annTitle(it)) + '</a>' +
+        '<div class="ann-row-meta">' + esc(meta) + '</div>' + warn + '</div>' +
+        '<div class="ann-row-actions">' + annBtn('Edit', function () { v2Go('/announcements/edit/' + encodeURIComponent(it.id)); }) +
+          annBtn('Duplicate', function () { annDup(it.id); }) + annBtn('Delete', function () { annDelete(it.id); }, 'danger') + '</div></div>';
+    }
+    function annRenderList() {
+      var a = annStore(), now = Date.now(), groups = { live: [], scheduled: [], draft: [], ended: [] }, html = '';
+      a.items.forEach(function (it) { groups[ANN.statusFor(it, workingConfig, now)].push(it); });
+      var pend = annPending();
+      if (pend.length) html += '<div class="ann-group"><div class="ann-group-label">Suggested <span>' + pend.length + '</span></div>' + pend.map(annSuggestRow).join('') + '</div>';
+      var old = annLegacyNew(annLegacyLocal());
+      if (old.length) {
+        html += '<div class="ann-legacy"><p>Found ' + old.length + ' announcement' + (old.length === 1 ? '' : 's') + ' from the old Announcements tool saved in this browser. Bring ' + (old.length === 1 ? 'it' : 'them') + ' over as ' + (old.length === 1 ? 'a Notice' : 'Notices') + '?</p>' +
+          annBtn('Bring them over', function () { annImportLegacy(annLegacyLocal(), 'this browser'); }, 'primary') + '</div>';
+      }
+      if (!a.items.length) html += '<p class="v2-empty">No announcements yet. Start one from New, or let the data suggest them under Auto-post rules.</p>';
+      [['live', 'Live now'], ['scheduled', 'Scheduled'], ['draft', 'Drafts'], ['ended', 'Ended']].forEach(function (g) {
+        if (groups[g[0]].length) html += '<div class="ann-group"><div class="ann-group-label">' + g[1] + ' <span>' + groups[g[0]].length + '</span></div>' + groups[g[0]].map(annRow).join('') + '</div>';
+      });
+      html += '<p class="ann-help">The site shows one pop-up, one ribbon and one marquee at a time: the highest priority live one for that page. ' +
+        'Changes here reach the site with your next Export Config.</p>' +
+        '<div class="ann-foot-tools">' + annBtn('Import old ofl-announcements.js', function () { var f = document.getElementById('annLegacyFile'); if (f) f.click(); }) + '</div>';
+      return html;
+    }
+
+    /* ── New ── */
+    function annRenderNew() {
+      var html = '<p class="ann-intro">Pick what you\u2019re announcing. The card fills itself in from the league data, and every part of it has a switch.</p><div class="ann-tpls">';
+      ANN.ORDER.forEach(function (tpl) {
+        var T = ANN.TEMPLATES[tpl], lgs = annLeaguesFor(tpl), btns = '';
+        if (tpl === 'notice') btns = annBtn('Create', function () { annCreate(tpl, ''); }, 'primary');
+        else {
+          btns = lgs.map(function (lg) { return annBtn(lg.name || 'League', function () { annCreate(tpl, lg.id); }, 'primary'); }).join('');
+          if (tpl === 'countdown') btns += annBtn('No league', function () { annCreate(tpl, ''); });
+          if (!btns) btns = '<span class="ann-muted">No league for this yet</span>';
+        }
+        html += '<div class="ann-tpl"><div class="ann-tpl-name">' + esc(T.label) + '</div><p class="ann-tpl-blurb">' + esc(T.blurb) + '</p><div class="ann-tpl-btns">' + btns + '</div></div>';
+      });
+      return html + '</div>';
+    }
+
+    /* ── Rules ── */
+    function annRenderRules() {
+      var html = '<p class="ann-intro">Each kind of announcement can watch the data for you. <b>Suggest</b> puts it under Suggested here and on the Desk for one-click approval. ' +
+        '<b>Auto-post</b> adds it as Live by itself. Either way it reaches the site with your next export. Countdown and Notice are made by hand.</p>';
+      ANN_RULE_TPLS.forEach(function (tpl) {
+        var T = ANN.TEMPLATES[tpl], r = annRule(tpl), lgs = annLeaguesFor(tpl);
+        if (!lgs.length) return;
+        var k = tpl + '|';
+        var grid = '';
+        if (lgs.length > 1) {
+          grid += fld('Leagues', '', '<div class="ann-checks">' + lgs.map(function (lg) {
+            return '<label class="ann-check"><input type="checkbox" data-ann-rl="' + esc(tpl + '|' + lg.id) + '"' + (r.leagues.indexOf(lg.id) !== -1 ? ' checked' : '') + ' />' + esc(lg.name) + '</label>';
+          }).join('') + '</div>');
+        }
+        var foot = annHasFootball(tpl);
+        var sOpts = [['now', tpl === 'motw' ? 'When the week is created' : 'Right away'], ['delay', 'After a delay'], ['next', 'On the next day and time']];
+        if (foot && tpl !== 'motw') sOpts.push(['week', 'When the next OFC week is created']);
+        var startCtl = iSel('', r.start.type, sOpts).replace('data-ann-f=""', 'data-ann-r="' + k + 'start.type"');
+        if (r.start.type === 'delay') startCtl += '<span class="ann-inline"><input class="admin-input ann-num" type="number" min="0" max="336" step="1" aria-label="Hours" data-ann-r="' + k + 'start.hours" value="' + esc(r.start.hours) + '" /> hours after</span>';
+        if (r.start.type === 'next') {
+          startCtl += '<span class="ann-inline"><select class="admin-input" aria-label="Day" data-ann-r="' + k + 'start.day">' + ANN_DAYS.map(function (d, i) {
+            return '<option value="' + i + '"' + (String(r.start.day) === String(i) ? ' selected' : '') + '>' + d + '</option>'; }).join('') + '</select>' +
+            '<input class="admin-input" type="time" aria-label="Time" data-ann-r="' + k + 'start.time" value="' + esc(r.start.time || '09:00') + '" /></span>';
+        }
+        grid += fld('Starts', 'Counted from when the editor sees it (for Suggest, from when you approve)', startCtl);
+        var endOpts = [['days', 'A number of days']].concat(T.stale ? [['stale', annStaleLabel(tpl)]] : [])
+          .concat(foot && tpl !== 'roundLeader' ? [['week', 'Until the next OFC week is created']] : []).concat([['none', 'No end date']]);
+        var endCtl = iSel('', r.end.type, endOpts).replace('data-ann-f=""', 'data-ann-r="' + k + 'end.type"');
+        if (r.end.type === 'days') endCtl += '<span class="ann-inline"><input class="admin-input ann-num" type="number" min="1" max="90" step="1" aria-label="Days" data-ann-r="' + k + 'end.days" value="' + esc(r.end.days) + '" /> days</span>';
+        grid += fld('Runs for', '', endCtl);
+        var defs = annRuleItem(tpl);
+        html += '<div class="ann-rule-card"><div class="ann-rule-head"><div><div class="ann-tpl-name">' + esc(T.label) + '</div><p class="ann-tpl-blurb">' + esc(ANN_WHEN[tpl]) + '</p></div>' +
+          iSeg('annMode_' + tpl, '', r.mode, [['off', 'Off'], ['suggest', 'Suggest'], ['auto', 'Auto-post']], 'data-ann-r="' + k + 'mode"') + '</div>' +
+          (r.mode === 'off' ? '' : '<div class="ann-rule-grid">' + grid + '</div>') +
+          '<div class="ann-rule-foot">' + annBtn('Card defaults', function () { v2Go('/announcements/rules/' + tpl); }) +
+          '<span class="ann-muted">' + esc((ANN_STYLES.find(function (s) { return s[0] === defs.style; }) || ANN_STYLES[0])[1] + ' \u00b7 ' + annPagesLabel(defs.pages) +
+            ' \u00b7 ' + (ANN_PRIORITY.find(function (p) { return String(p[0]) === String(defs.priority); }) || ANN_PRIORITY[2])[1] + ' priority') + '</span></div></div>';
+      });
+      return html;
+    }
+
+    /* ── Edit form (an announcement, or a rule's card defaults) ── */
+    function annSample(tpl, defs) {
+      var lgs = annLeaguesFor(tpl), rule = annRule(tpl), it = null;
+      lgs.sort(function (x, y) { return (rule.leagues.indexOf(x.id) === -1) - (rule.leagues.indexOf(y.id) === -1); });
+      for (var i = 0; i < lgs.length; i++) {
+        var lg = lgs[i], ss = (lg.seasons || []).slice().sort(function (x, y) { return deskNum(y.year) - deskNum(x.year); });
+        for (var j = 0; j < ss.length && j < 40; j++) {
+          it = annCopyDefaults(ANN.newItem(tpl, lg.id, workingConfig), defs, lg);
+          it.active = true; it.leagueId = lg.id; it.seasonId = ss[j].id;
+          if (tpl === 'award') {
+            var aw = ANN.awardList(lg).find(function (x) { var w = ANN.awardWinner(lg, ss[j], x.key); return w.mid || w.owner; });
+            if (!aw || ss[j].isFinal !== true) continue;
+            it.awardKey = aw.key;
+          }
+          if (tpl === 'roundLeader' && !ANN.brcRoundsDone(ss[j]).length) continue;
+          if (tpl === 'motw') {
+            var ws = (ss[j].weeks || []).filter(function (w) { return (w.games || []).length; });
+            if (!ws.length) continue;
+            it.week = String(ws[ws.length - 1].weekNumber); it.endWhenStale = false;
+          }
+          if (ANN.resolve(it, workingConfig).ok) return { it: it, lg: lg, ssn: ss[j] };
+        }
+      }
+      return { it: it || annCopyDefaults(ANN.newItem(tpl, '', workingConfig), defs, null), lg: null, ssn: null };
+    }
+    function annSeasonOpts(lg) {
+      var ss = (lg && lg.seasons || []).slice().sort(function (x, y) { return deskNum(y.year) - deskNum(x.year); });
+      return [['auto', 'Current season']].concat(ss.map(function (s) { return [s.id, String(s.year || '?') + (s.isFinal === true ? '' : ' (in progress)')]; }));
+    }
+    function annMemberOpts(lg, ssn, autoLabel) {
+      var rows = (ssn && ssn.roster) || [];
+      return [['auto', autoLabel]].concat(rows.filter(function (r) { return r.memberId; }).map(function (r) {
+        return [r.memberId, (r.teamName || r.ownerName || r.memberId) + (r.ownerName && r.teamName ? ' (' + r.ownerName + ')' : '')];
+      }));
+    }
+    function annFormHtml() {
+      var ed = annEditing, o = ed.obj, rule = ed.mode === 'rule', T = ANN.TEMPLATES[o.template] || ANN.TEMPLATES.notice;
+      var lg = rule ? null : annLeague(o.leagueId), sport = lg ? lg.sport : '';
+      var ssn = lg ? (o.seasonId && o.seasonId !== 'auto' ? (lg.seasons || []).find(function (s) { return s.id === o.seasonId; }) : ANN.currentSeason(lg)) : null;
+      var notice = o.template === 'notice', html = '';
+      // Defaults the card would use (shown as placeholders)
+      var probe = annClone(rule ? annSample(o.template, o).it : o);
+      ['eyebrow', 'kicker', 'headline', 'sub', 'buttonLabel', 'buttonHref'].forEach(function (k) { probe[k] = ''; });
+      probe.show = probe.show || {};
+      probe.show.button = true;
+      var pr = ANN.resolve(probe, workingConfig), d = pr.ok ? pr.vm : {};
+      if (!rule) {
+        html += '<div class="ann-live-row">' + fld('Live', o.active ? 'On: shows on its dates after you export' : 'Off: a draft, never shown', iTog('active', !!o.active)) + '</div>';
+      }
+      /* Content */
+      var c = '';
+      if (!rule && !notice) {
+        var lgs = annLeaguesFor(o.template), lopts = lgs.map(function (l) { return [l.id, l.name || 'League']; });
+        if (o.template === 'countdown') lopts = [['', 'No league']].concat(lopts);
+        c += fld('League', '', iSel('leagueId', o.leagueId || '', lopts));
+        if (o.template !== 'countdown' && lg) c += fld('Season', '', iSel('seasonId', o.seasonId || 'auto', annSeasonOpts(lg)));
+        if (o.template === 'champion') c += fld('Team', 'Auto uses the champion saved for the season', iSel('memberId', o.memberId || 'auto', annMemberOpts(lg, ssn, 'Auto: the season\u2019s champion')));
+        if (o.template === 'regChamp') c += fld('Team', 'Auto: Season Awards, then standings #1, then best record', iSel('memberId', o.memberId || 'auto', annMemberOpts(lg, ssn, 'Auto: best regular-season record')));
+        if (o.template === 'award' && lg) {
+          var aws = ANN.awardList(lg);
+          c += fld('Award', '', iSel('awardKey', o.awardKey || '', [['', 'Pick an award']].concat(aws.map(function (a) { return [a.key, a.label]; }))));
+          c += fld('Winner', 'Auto uses the winner saved under Season Awards (season must be complete). Picking one shows it now.', iSel('memberId', o.memberId || 'auto', annMemberOpts(lg, ssn, 'Auto: from Season Awards')));
+        }
+        if ((o.template === 'recap' || o.template === 'motw') && ssn) {
+          var wopts = [['auto', o.template === 'recap' ? 'Auto: the latest completed week' : 'Auto: this week\u2019s open matchups']].concat(
+            (ssn.weeks || []).slice().sort(function (x, y) { return (x.weekNumber || 0) - (y.weekNumber || 0); }).map(function (w) {
+              return [String(w.weekNumber), 'Week ' + w.weekNumber + (w.isComplete ? ' (complete)' : '')];
+            }));
+          c += fld('Week', o.template === 'recap' ? 'Recaps use completed weeks only' : '', iSel('week', o.week || 'auto', wopts));
+        }
+        if (o.template === 'roundLeader' && ssn) {
+          var done = ANN.brcRoundsDone(ssn);
+          c += fld('Round', 'Rounds count once Round Complete is on (BRC season \u203a Standings)', iSel('round', o.round || 'auto',
+            [['auto', 'Auto: the latest completed round']].concat(ANN.BRC_ROUNDS.map(function (rr, i) { return [String(i), rr[1] + (done.indexOf(i) !== -1 ? ' (complete)' : '')]; }))));
+        }
+        if (o.template === 'countdown') c += fld('Count down to', 'Your local time', iText('countdownTo', o.countdownTo || '', '', 'datetime-local'));
+        if (o.template === 'countdown' && lg && ANN.partOn(o, 'leagueLogo')) {
+          c += fld('Big logo', 'Set in League Info', iSel('heroLogoWhich', o.heroLogoWhich || 'primary', annLogoOpts(lg)));
+          c += fld('Big logo size', (o.heroLogoSize || 96) + 'px tall', annSlider('heroLogoSize', o.heroLogoSize || 96, 40, 220));
+        }
+      }
+      if (!rule && notice) {
+        c += fld('League', 'Optional: ties it to a league page and lets it show that league\u2019s logo', iSel('leagueId', o.leagueId || '',
+          [['', 'No league']].concat((workingConfig.leagueData || []).map(function (l) { return [l.id, l.name || 'League']; }))));
+        c += fld('Title', '', iText('title', o.title || '', 'Big headline'));
+        c += '<div class="ann-f ann-f--wide"><div class="ann-f-l"><span>Message</span></div><div class="ann-f-c"><div class="ann-rte-bar" role="toolbar" aria-label="Text style">' +
+          [['bold', 'B', 'Bold'], ['italic', 'I', 'Italic'], ['underline', 'U', 'Underline'], ['fontSize:5', 'A+', 'Bigger'], ['fontSize:3', 'A', 'Normal size'], ['justifyCenter', '\u2261', 'Center'], ['justifyLeft', '\u2263', 'Left'], ['removeFormat', '\u2715', 'Clear formatting']].map(function (b) {
+            return '<button type="button" class="btn btn-sm" data-ann-cmd="' + b[0] + '" aria-label="' + b[2] + '" title="' + b[2] + '">' + b[1] + '</button>';
+          }).join('') + '</div><div class="ann-rte admin-input" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Message" data-ann-rte>' + (o.body || '') + '</div></div></div>';
+      }
+      if (!rule && notice) {
+        c += fld('Letterhead image', 'Shows above the label', iText('letterheadUrl', o.letterheadUrl || '', 'assets/…png'));
+        c += fld('Letterhead height', 'Pixels; blank = 80', iNum('letterheadHeight', o.letterheadHeight || '', 20, 300));
+        c += fld('Watermark image', 'Faint image behind the words', iText('watermarkUrl', o.watermarkUrl || '', 'assets/…png'));
+        var op = Math.round(deskNum(o.watermarkOpacity > 1 ? o.watermarkOpacity / 100 : o.watermarkOpacity) * 100);
+        c += fld('Watermark strength', op + '%', '<input id="%ID%" type="range" min="0" max="100" step="1" data-ann-f="watermarkOpacity" data-ann-scale="100" value="' + op + '" />');
+      }
+      if (c) html += annSec('What it announces', c);
+      /* Words */
+      var w = '';
+      var logoLg = rule ? annLeaguesFor(o.template)[0] : lg;
+      if (logoLg || rule) w += fld('Show league logo', 'In place of the label above' + (logoLg && !ANN.leagueLogo(logoLg) ? ' (this league has no logo set)' : ''), iTog('eyebrowLogo', !!o.eyebrowLogo));
+      if (o.eyebrowLogo && (logoLg || rule)) {
+        w += fld('Which logo', 'Set in League Info', iSel('eyebrowLogoWhich', o.eyebrowLogoWhich || 'primary', annLogoOpts(rule ? null : logoLg)));
+        w += fld('Logo size', (o.eyebrowLogoSize || 42) + 'px tall (a bit smaller on phones)', annSlider('eyebrowLogoSize', o.eyebrowLogoSize || 42, 20, 140));
+      }
+      if (!o.eyebrowLogo || (!rule && !lg)) w += fld('Label above', 'Blank = Commissioner\u2019s Office', iText('eyebrow', o.eyebrow, 'Commissioner\u2019s Office'));
+      if (!notice) {
+        w += fld('Kicker', 'The colored line', iText('kicker', o.kicker, d.kicker || ''));
+        w += fld('Headline', '', iText('headline', o.headline, d.headline || ''));
+        w += fld('Subline', '', iText('sub', o.sub, d.sub || ''));
+        w += fld('Your note', 'Optional; turn on Your note under Show', iArea('note', o.note, 'A word from the Commish'));
+      }
+      w += fld('Button text', notice ? '' : 'Blank = ' + ((d.button && d.button.label) || 'none'), iText('buttonLabel', o.buttonLabel, notice ? 'Read more' : (d.button && d.button.label) || ''));
+      w += fld('Button link', notice ? '' : 'Blank = ' + ((d.button && d.button.href) || 'none'), iText('buttonHref', o.buttonHref, notice ? 'league.html?league=OFC' : (d.button && d.button.href) || ''));
+      if (!notice) w += '<p class="ann-help">Leave a line blank to use the data. You can type {team}, {owner}, {year}, {league}, {record}, {week} or {award} and the data fills it in.</p>';
+      html += annSec('Words', w);
+      /* Show */
+      var parts = ANN.partsFor(o.template, sport);
+      if (parts.length) {
+        html += annSec('Show', '<div class="ann-parts">' + parts.map(function (p) {
+          return fld(p.label, '', iTog('show.' + p.key, ANN.partOn(o, p.key)), 'ann-f--tog');
+        }).join('') + '</div>');
+      }
+      /* Style */
+      var s = fld('Style', 'Pop-up = a card over the page; Ribbon = a banner; Marquee = a scrolling ticker', iSeg('annStyle', 'style', o.style || 'dispatch', ANN_STYLES));
+      if (o.style === 'ribbon') {
+        s += fld('Position', '', iSel('position', o.position || 'top', [['top', 'Top'], ['bottom', 'Bottom']]));
+        if ((o.position || 'top') === 'top') s += fld('Layout', '', iSel('ribbonLayout', o.ribbonLayout || 'float', [['float', 'Float over the page'], ['push', 'Push the page down']]));
+      }
+      if (o.style === 'marquee') {
+        s += fld('Position', '', iSel('position', o.position === 'top' ? 'top' : 'bottom', [['bottom', 'Bottom'], ['top', 'Top']]));
+        s += fld('Show label', '', iTog('showMarqueeLabel', o.showMarqueeLabel !== false));
+        if (o.showMarqueeLabel !== false) {
+          s += fld('Label text', 'Blank = COMMISSIONER', iText('marqueeLabel', o.marqueeLabel, 'COMMISSIONER'));
+          s += fld('Label background', 'Blank = team color text', '<span class="ann-inline"><input id="%ID%" type="color" data-ann-f="marqueeLabelColor" value="' + esc(/^#[0-9a-f]{6}$/i.test(o.marqueeLabelColor || '') ? o.marqueeLabelColor : '#222222') + '" />' +
+            annBtn('Clear', function () { annEditing.obj.marqueeLabelColor = ''; annTouched(true); }) + '</span>');
+        }
+        s += fld('Speed', '', iSel('marqueeSpeed', o.marqueeSpeed || 'medium', ANN_SPEED));
+      }
+      s += fld('Entry animation', '', iSel('entryAnimation', o.entryAnimation || 'fade-up', ANN_ENTRY));
+      s += fld('Idle animation', 'While it\u2019s showing', iSel('idleAnimation', o.idleAnimation || 'none', ANN_IDLE));
+      html += annSec('Style', s);
+      /* Where and when */
+      var pages = Array.isArray(o.pages) ? o.pages : [];
+      function pageTog(key, label) {
+        return fld(label, '', iTog('', pages.indexOf(key) !== -1, 'data-ann-page="' + esc(key) + '"'), 'ann-f--tog');
+      }
+      var wh = '<div class="ann-parts">';
+      if (rule) {
+        wh += pageTog('league:self', 'League page') + pageTog('home', 'Home page');
+      } else if (lg) {
+        wh += pageTog(ANN.leaguePageKey(lg), (lg.name || 'League') + ' page') + pageTog('home', 'Home page');
+        // pages saved before this layout (another league's page) can still be turned off
+        pages.forEach(function (k) { if (k !== 'home' && k !== ANN.leaguePageKey(lg)) wh += pageTog(k, 'Also: ' + annPagesLabel([k])); });
+      } else {
+        var allLg = (workingConfig.leagueData || []).map(function (l) { return ANN.leaguePageKey(l); });
+        var allOn = allLg.length && allLg.every(function (k) { return pages.indexOf(k) !== -1; });
+        wh += pageTog('home', 'Home page') + fld('All league pages', '', iTog('', allOn, 'data-ann-allpages="1"'), 'ann-f--tog');
+      }
+      wh += '</div>';
+      if (!pages.length) wh += '<p class="ann-help ann-warn">Nothing is ticked, so it shows on every page that loads announcements.</p>';
+      if (!rule) {
+        var nw = annNextWeek(o);
+        var sm = annStartMode(o), em = annEndMode(o);
+        var sOpts = [['now', 'As soon as it\u2019s Live'], ['date', 'At a date and time']].concat(nw || sm === 'week' ? [['week', 'When the next week is created (Week ' + (deskNum(o.startOnWeek) || nw) + ')']] : []);
+        wh += fld('Starts', '', iSel('_startMode', sm, sOpts) + (sm === 'date' ? iText('startDate', o.startDate || '', '', 'datetime-local') +
+          '<span class="ann-quick">' + annBtn('Now', function () { annEditing.obj.startDate = annLocal(new Date()); annTouched(true); }) + '</span>' : ''));
+        var eOpts = [['date', 'At a date and time']].concat(nw || em === 'week' ? [['week', 'When the next week is created (Week ' + (deskNum(o.endOnWeek) || nw) + ')']] : [])
+          .concat((ANN.TEMPLATES[o.template] || {}).stale ? [['stale', annStaleLabel(o.template).replace(/^Until/, 'When')]] : []).concat([['none', 'No end date']]);
+        wh += fld('Ends', '', iSel('_endMode', em, eOpts) + (em === 'date' ? iText('endDate', o.endDate || '', '', 'datetime-local') + '<span class="ann-quick">' +
+          [[1, '+1 day'], [3, '+3 days'], [7, '+1 week']].map(function (q) {
+            return annBtn(q[1], function () {
+              var from = o.startDate ? new Date(o.startDate) : new Date();
+              if (isNaN(from)) from = new Date();
+              annEditing.obj.endDate = annLocal(new Date(from.getTime() + q[0] * 86400000)); annTouched(true);
+            });
+          }).join('') + '</span>' : ''));
+      } else {
+        wh += '<p class="ann-help">When it starts and how long it runs are set on the Auto-post rules page.</p>';
+      }
+      wh += fld('Priority', 'When several are live on a page, the highest shows', iSel('priority', String(o.priority || 3), ANN_PRIORITY));
+      html += annSec('Where and when', wh);
+      /* Closing */
+      var cl = fld('Close button', '', iTog('showDismiss', o.showDismiss !== false));
+      cl += fld('After it\u2019s closed', 'Comes back…', iSel('dismissBehavior', o.dismissBehavior || 'session', ANN_DISMISS));
+      cl += fld('Close by itself', '', iTog('autoDismiss', !!o.autoDismiss));
+      if (o.autoDismiss) cl += fld('Seconds', '', iNum('autoDismissSecs', o.autoDismissSecs || 10, 3, 120));
+      html += annSec('Closing', cl);
+      return html;
+    }
+    function annPvHtml() {
+      return '<div class="ann-pv"><div class="ann-pv-bar">' +
+        '<div class="ann-seg" role="group" aria-label="Preview size">' +
+          '<button type="button" class="ann-seg-o' + (annPvSize !== 'phone' ? ' is-on' : '') + '" data-ann-size="desktop" aria-pressed="' + (annPvSize !== 'phone') + '">Desktop</button>' +
+          '<button type="button" class="ann-seg-o' + (annPvSize === 'phone' ? ' is-on' : '') + '" data-ann-size="phone" aria-pressed="' + (annPvSize === 'phone') + '">Phone</button></div>' +
+        '<button type="button" class="btn btn-sm" data-ann-play>\u25b6 Play</button></div>' +
+        '<div class="ann-pv-stage"><div class="ann-pv-frame' + (annPvSize === 'phone' ? ' is-phone' : '') + '" id="annPvFrame">' +
+          '<div class="ann-pv-page" aria-hidden="true"><span>OFC</span><i></i><i></i><i></i></div><div class="ann-pv-mount" id="annPvMount"></div></div></div>' +
+        '<p class="ann-pv-status" id="annPvStatus" aria-live="polite"></p></div>';
+    }
+    function annEditHtml() { return '<div class="ann-ed"><div class="ann-ed-pv">' + annPvHtml() + '</div><div class="ann-ed-form">' + annFormHtml() + '</div></div>'; }
+    function annStatusText() {
+      var ed = annEditing, o = ed.obj;
+      if (ed.mode === 'rule') {
+        var smp = annSample(o.template, o);
+        return smp.lg ? 'Example using ' + esc(smp.lg.name + ' ' + smp.ssn.year) + '. New ' + esc(ANN.TEMPLATES[o.template].label) + ' announcements start with these settings.'
+          : 'No data to show an example yet.';
+      }
+      var r = ANN.resolve(o, workingConfig), st = ANN.statusFor(o, workingConfig);
+      var where = annPagesLabel(o.pages);
+      var line = st === 'draft' ? 'Draft: turn on Live to schedule it.'
+        : st === 'scheduled' ? 'Scheduled' + (o.startDate ? ': starts ' + esc(annWhenStr(o.startDate)) : '') + ' on ' + esc(where) + '.'
+        : st === 'ended' ? 'Ended ' + esc(annWhenStr(o.endDate)) + '.'
+        : 'Live on ' + esc(where) + (o.endDate ? ' until ' + esc(annWhenStr(o.endDate)) : '') + '.';
+      if (!r.ok) line = '<span class="ann-warn">' + (r.code === 'over' ? 'Ended: ' : r.code === 'wait' ? 'Waiting: ' : 'Won\u2019t show: ') + esc(r.why) + '</span> ' + (r.code === 'over' ? '' : line);
+      return line + (st !== 'draft' ? ' Reaches the site with your next export.' : '');
+    }
+    function annPreview(replay) {
+      var mount = document.getElementById('annPvMount'), frame = document.getElementById('annPvFrame'), stat = document.getElementById('annPvStatus');
+      if (!mount || !annEditing || !ANN) return;
+      if (annPvStop) { annPvStop(); annPvStop = null; }
+      var o = annEditing.mode === 'rule' ? annSample(annEditing.obj.template, annEditing.obj).it : annEditing.obj;
+      var show = annClone(o);
+      if (!replay) show.entryAnimation = 'none';
+      show.dismissBehavior = 'always';
+      frame.classList.toggle('is-phone', annPvSize === 'phone');
+      annPvStop = ANN.preview(mount, show, {
+        compact: annPvSize === 'phone', data: workingConfig,
+        onClose: function () { mount.innerHTML = '<div class="ann-pv-why">Closed. Press Play to show it again.</div>'; }
+      });
+      if (stat) stat.innerHTML = annStatusText();
+    }
+    function annPreviewSoon() { clearTimeout(annPvTimer); annPvTimer = setTimeout(function () { annPreview(false); }, 180); }
+    function annTouched(structural) {
+      markDirty();
+      if (structural && annEditing) {
+        var f = annBody.querySelector('.ann-ed-form');
+        if (f) { var keep = window.pageYOffset; f.innerHTML = annFormHtml(); window.scrollTo(0, keep); }
+      }
+      annPreviewSoon();
+    }
+    function annValue(inp) {
+      if (inp.type === 'checkbox') return inp.checked;
+      if (inp.type === 'number') return inp.value === '' ? '' : Number(inp.value);
+      if (inp.type === 'range' && inp.hasAttribute('data-ann-px')) return Number(inp.value);
+      if (inp.type === 'range') return Number(inp.value) / (Number(inp.getAttribute('data-ann-scale')) || 1);
+      return inp.value;
+    }
+    function annApply(inp, structural) {
+      var ed = annEditing;
+      if (!ed) return;
+      var o = ed.obj, path = inp.getAttribute('data-ann-f'), v = annValue(inp);
+      if (path === '_startMode') {
+        if (v === 'now') { o.startDate = ''; o.startOnWeek = ''; }
+        if (v === 'date') { o.startOnWeek = ''; if (!o.startDate) o.startDate = annLocal(new Date()); }
+        if (v === 'week') { o.startDate = ''; o.startOnWeek = annNextWeek(o) || deskNum(o.startOnWeek); }
+        annTouched(true); return;
+      }
+      if (path === '_endMode') {
+        o.endOnWeek = ''; o.endWhenStale = false;
+        if (v !== 'date') o.endDate = '';
+        if (v === 'date' && !o.endDate) { var f0 = o.startDate ? new Date(o.startDate) : new Date(); if (isNaN(f0)) f0 = new Date(); o.endDate = annLocal(new Date(f0.getTime() + 3 * 86400000)); }
+        if (v === 'week') o.endOnWeek = annNextWeek(o) || 1;
+        if (v === 'stale') o.endWhenStale = true;
+        annTouched(true); return;
+      }
+      if (path === 'priority') v = parseInt(v, 10) || 3;
+      if (path === 'leagueId' && v !== o.leagueId) {
+        var oldLg = annLeague(o.leagueId), newLg = annLeague(v);
+        o.seasonId = 'auto'; o.memberId = 'auto'; o.awardKey = ''; o.week = 'auto'; o.round = 'auto'; o.startOnWeek = ''; o.endOnWeek = '';
+        if (!newLg) o.eyebrowLogo = false;
+        if (Array.isArray(o.pages)) {
+          var oldKey = oldLg ? ANN.leaguePageKey(oldLg) : '', i = o.pages.indexOf(oldKey);
+          if (i !== -1) { if (newLg) o.pages[i] = ANN.leaguePageKey(newLg); else o.pages.splice(i, 1); }
+          else if (newLg && !o.pages.length) o.pages = ANN.defaultPages(o.template, newLg);
+        }
+      }
+      if (path === 'seasonId') { o.memberId = 'auto'; o.week = 'auto'; }
+      if (path === 'week' || path === 'round') o.endWhenStale = v !== 'auto' && !!(ANN.TEMPLATES[o.template] || {}).stale;
+      annSet(o, path, v);
+      if (path === 'active') {
+        var hint = inp.closest('.ann-f') && inp.closest('.ann-f').querySelector('.ann-f-h');
+        if (hint) hint.textContent = v ? 'On: shows on its dates after you export' : 'Off: a draft, never shown';
+        markDirty();
+        v2Apply();
+        annPreviewSoon();
+        return;
+      }
+      if (inp.hasAttribute('data-ann-px')) {
+        var hp = inp.closest('.ann-f') && inp.closest('.ann-f').querySelector('.ann-f-h');
+        if (hp) hp.textContent = v + 'px tall' + (path === 'eyebrowLogoSize' ? ' (a bit smaller on phones)' : '');
+      }
+      if (path === 'watermarkOpacity') {
+        var h2 = inp.closest('.ann-f') && inp.closest('.ann-f').querySelector('.ann-f-h');
+        if (h2) h2.textContent = Math.round(v * 100) + '%';
+      }
+      annTouched(structural);
+    }
+    function annRuleApply(inp) {
+      var spec = inp.getAttribute('data-ann-r').split('|'), r = annRule(spec[0]), v = annValue(inp);
+      if (/\.(hours|days)$/.test(spec[1])) v = Math.max(0, deskNum(v));
+      annSet(r, spec[1], v);
+      markDirty();
+      if (inp.tagName === 'SELECT' || inp.type === 'radio') annRefresh();
+    }
+
+    /* ── Page ── */
+    function annRender(r) {
+      if (!annBody) return;
+      if (annPvStop) { annPvStop(); annPvStop = null; }
+      annH = []; annEditing = null;
+      var html;
+      if (!ANN) html = '<p class="v2-empty">announcements.js didn\u2019t load. Put it next to this editor (it\u2019s the same file the site uses) and reload.</p>';
+      else if (r.tab === 'new') html = annRenderNew();
+      else if (r.tab === 'rules' && r.id && ANN_RULE_TPLS.indexOf(r.id) !== -1) { annEditing = { obj: annRuleItem(r.id), mode: 'rule' }; html = annEditHtml(); }
+      else if (r.tab === 'rules') html = annRenderRules();
+      else if (r.tab === 'edit') {
+        var it = annFind(r.id);
+        if (it) { annEditing = { obj: it, mode: 'item' }; html = annEditHtml(); }
+        else html = '<p class="v2-empty">That announcement isn\u2019t here (it may have been deleted). <a href="#/announcements">Back to the list</a></p>';
+      }
+      else html = annRenderList();
+      annBody.innerHTML = html;
+      if (annEditing) annPreview(true);
+    }
+    function annShow(r) {
+      if (location.hash === annLastKey) return;
+      annLastKey = location.hash;
+      annRender(r);
+    }
+    function annRefresh() {
+      annLastKey = '';
+      var r = v2Route();
+      if (r.page === 'announcements') { annLastKey = location.hash; annRender(r); v2Apply(); }
+    }
+    function annResolveRoute(r, out, act) {
+      var tab = r.tab || 'list';
+      out.targets = annSection ? [annSection] : [];
+      out.eyebrow = 'OFL Data';
+      out.title = 'Announcements';
+      out.crumbs = [{ label: 'Announcements', path: '/announcements' }];
+      out.tabs = [
+        { label: 'Live & scheduled', path: '/announcements', on: tab === 'list' || tab === 'edit' },
+        { label: 'New', path: '/announcements/new', on: tab === 'new' },
+        { label: 'Auto-post rules', path: '/announcements/rules', on: tab === 'rules' }
+      ];
+      if (ANN && tab === 'edit') {
+        var it = annFind(r.id);
+        if (it) {
+          out.eyebrow = 'Announcements \u00b7 ' + (ANN.TEMPLATES[it.template] || { label: 'Announcement' }).label;
+          out.title = annTitle(it);
+          var st = ANN.statusFor(it, workingConfig);
+          out.badge = { live: 'Live', scheduled: 'Scheduled', draft: 'Draft', ended: 'Ended' }[st];
+          out.badgeKind = st === 'live' ? 'on' : st === 'ended' ? 'off' : 'gold';
+          out.crumbs.push({ label: 'Edit' });
+          act('Duplicate', function () { annDup(it.id); });
+          act('Done', function () { v2Go('/announcements'); }, 'primary');
+          out.danger = { label: 'Delete Announcement', text: 'Deletes this announcement.', fn: function () { annDelete(it.id); } };
+        }
+      } else if (ANN && tab === 'rules' && r.id && ANN.TEMPLATES[r.id]) {
+        out.eyebrow = 'Auto-post rules';
+        out.title = ANN.TEMPLATES[r.id].label + ' \u00b7 Card defaults';
+        out.crumbs.push({ label: 'Auto-post rules', path: '/announcements/rules' }, { label: ANN.TEMPLATES[r.id].label });
+        act('Done', function () { v2Go('/announcements/rules'); }, 'primary');
+      } else if (tab === 'list') {
+        act('+ New announcement', function () { v2Go('/announcements/new'); }, 'primary');
+      }
+      annShow(r);
+      return out;
+    }
+
+    /* Commissioner's Desk group: suggestions, live count, problems */
+    function annDeskGroup(btn, item, group) {
+      if (!ANN) return '';
+      annScan();
+      var a = annStore(), now = Date.now(), live = 0, sched = 0, inner = '';
+      a.items.forEach(function (it) { var s = ANN.statusFor(it, workingConfig, now); if (s === 'live') live++; if (s === 'scheduled') sched++; });
+      var pend = annPending();
+      pend.slice(0, 5).forEach(function (ev) {
+        inner += item('todo', 'Suggested: ' + ev.label, annRuleText(ev.tpl) + ', on ' + annPagesLabel(annPagesFor(annRuleItem(ev.tpl).pages, ev.lg)) + '.',
+          btn('Approve', function () { annApprove(ev); }, true) + btn('Edit first', function () { annApprove(ev, true); }) + btn('Dismiss', function () { annDismiss(ev); }));
+      });
+      if (pend.length > 5) inner += item('todo', (pend.length - 5) + ' more suggestions', '', btn('Open', function () { v2Go('/announcements'); }));
+      a.items.filter(function (it) { return ANN.statusFor(it, workingConfig, now) === 'live'; }).forEach(function (it) {
+        var r = ANN.resolve(it, workingConfig);
+        if (!r.ok) inner += item('warn', 'Live but won\u2019t show: ' + annTitle(it), r.why, btn('Edit', function () { v2Go('/announcements/edit/' + encodeURIComponent(it.id)); }));
+      });
+      inner += item('ok', live + ' live \u00b7 ' + sched + ' scheduled', 'Announcements reach the site with your next export.',
+        btn('Open', function () { v2Go('/announcements'); }) + btn('New', function () { v2Go('/announcements/new'); }));
+      return group('Announcements', inner);
+    }
+
+    if (annBody) {
+      annBody.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-ah]');
+        if (b) { var fn = annH[parseInt(b.getAttribute('data-ah'), 10)]; if (fn) fn(); return; }
+        var sz = e.target.closest('[data-ann-size]');
+        if (sz) {
+          annPvSize = sz.getAttribute('data-ann-size');
+          annBody.querySelectorAll('[data-ann-size]').forEach(function (x) {
+            var on = x.getAttribute('data-ann-size') === annPvSize;
+            x.classList.toggle('is-on', on); x.setAttribute('aria-pressed', on ? 'true' : 'false');
+          });
+          annPreview(true);
+          return;
+        }
+        if (e.target.closest('[data-ann-play]')) { annPreview(true); return; }
+        var cmd = e.target.closest('[data-ann-cmd]');
+        if (cmd) {
+          e.preventDefault();
+          var rte = annBody.querySelector('[data-ann-rte]');
+          if (rte) rte.focus();
+          var c = cmd.getAttribute('data-ann-cmd').split(':');
+          try { document.execCommand(c[0], false, c[1] || null); } catch (x) { /* ignore */ }
+          if (rte && annEditing) { annEditing.obj.body = rte.innerHTML; annTouched(false); }
+        }
+      });
+      annBody.addEventListener('mousedown', function (e) { if (e.target.closest('[data-ann-cmd]')) e.preventDefault(); });
+      annBody.addEventListener('input', function (e) {
+        var rte = e.target.closest('[data-ann-rte]');
+        if (rte && annEditing) { annEditing.obj.body = rte.innerHTML; annTouched(false); return; }
+        var inp = e.target.closest('[data-ann-f]');
+        if (inp && (inp.tagName === 'TEXTAREA' || /^(text|number|range|color|url|search)$/.test(inp.type))) { annApply(inp, false); return; }
+        var ri = e.target.closest('[data-ann-r]');
+        if (ri && (ri.type === 'number' || ri.type === 'time')) annRuleApply(ri);
+      });
+      annBody.addEventListener('change', function (e) {
+        var t = e.target;
+        if (t.hasAttribute('data-ann-live')) {
+          var it = annFind(t.getAttribute('data-ann-live'));
+          if (it) { it.active = t.checked; markDirty(); annRefresh(); renderDesk(); showToast(t.checked ? '\u2713  Live \u2014 Export Config to put it on the site' : 'Turned off (draft)', 3000); }
+          return;
+        }
+        if (t.hasAttribute('data-ann-page') && annEditing) {
+          var o = annEditing.obj, k = t.getAttribute('data-ann-page');
+          if (!Array.isArray(o.pages)) o.pages = [];
+          var i = o.pages.indexOf(k);
+          if (t.checked && i === -1) o.pages.push(k);
+          if (!t.checked && i !== -1) o.pages.splice(i, 1);
+          annTouched(true);
+          return;
+        }
+        if (t.hasAttribute('data-ann-allpages') && annEditing) {
+          var ob = annEditing.obj, keys = (workingConfig.leagueData || []).map(function (l) { return ANN.leaguePageKey(l); });
+          if (!Array.isArray(ob.pages)) ob.pages = [];
+          ob.pages = ob.pages.filter(function (x) { return keys.indexOf(x) === -1; });
+          if (t.checked) ob.pages = ob.pages.concat(keys);
+          annTouched(true);
+          return;
+        }
+        if (t.hasAttribute('data-ann-rl')) {
+          var sp = t.getAttribute('data-ann-rl').split('|'), r = annRule(sp[0]), j = r.leagues.indexOf(sp[1]);
+          if (t.checked && j === -1) r.leagues.push(sp[1]);
+          if (!t.checked && j !== -1) r.leagues.splice(j, 1);
+          markDirty();
+          return;
+        }
+        if (t.hasAttribute('data-ann-r')) { if (t.tagName === 'SELECT' || t.type === 'radio') annRuleApply(t); return; }
+        if (t.hasAttribute('data-ann-f') && (t.tagName === 'SELECT' || t.type === 'checkbox' || t.type === 'radio' || t.type === 'datetime-local' || t.type === 'color')) {
+          annApply(t, t.type !== 'color');
+        }
+      });
+    }
+    var annLegacyInput = document.getElementById('annLegacyFile');
+    if (annLegacyInput) annLegacyInput.addEventListener('change', function () {
+      var f = this.files && this.files[0];
+      if (!f) return;
+      var rd = new FileReader();
+      rd.onload = function () { annImportLegacyText(String(rd.result || ''), f.name); };
+      rd.readAsText(f);
+      this.value = '';
+    });
+
 
     /* ══════════════════════════════════════════════════════
        DATA SAFETY
@@ -6328,9 +7531,9 @@ document.addEventListener('DOMContentLoaded', function () {
     ══════════════════════════════════════════════════════ */
     var dsLiveCopy = null;
     function dsMigrated(data) {
-      var copy = JSON.parse(JSON.stringify({ masterRoster: data.masterRoster || [], leagueData: data.leagueData || [] }));
+      var copy = JSON.parse(JSON.stringify({ masterRoster: data.masterRoster || [], leagueData: data.leagueData || [], announcements: data.announcements || null }));
       copy.masterRoster.forEach(function (m) { MemberFactory.migrate(m); });
-      copy.leagueData.forEach(function (lg) { migrateLeague(lg); });
+      copy.leagueData.forEach(function (lg) { migrateLeague(lg); migrateLogos(lg); });
       return copy;
     }
     function dsLive() {
@@ -6475,7 +7678,7 @@ document.addEventListener('DOMContentLoaded', function () {
       var champ = lg.name === 'OFC' ? /^((champion|runnerUp)(MemberId|Name|TeamName)|record)$/ : /^(champion|runnerUp)(MemberId|Name|TeamName)$/;
       return function (field) {
         // Matchup of the Week choices: setting one back to Auto is a decision, not lost data
-        if (field === 'motwOverrides' || field === 'motwBadges') return true;
+        if (field === 'motwOverrides' || field === 'motwBadges' || field === 'brcRoundsComplete') return true;
         if (liveSsn.isFinal !== true && champ.test(field)) return true;
         if (lg.name === 'OFC' && field === 'wildcard') return true;
         return false;
@@ -6512,8 +7715,8 @@ document.addEventListener('DOMContentLoaded', function () {
         var lg = (data.leagueData || []).find(function (l) { return l.id === blg.id; });
         if (!lg) { areas.push({ area: 'lg:' + blg.id, label: blg.name || 'League', lgId: blg.id, sid: null, lines: ['The whole ' + (blg.name || 'league') + ' league is missing'], count: 1, wholeLeague: true }); return; }
         var settingsOut = [], settings = {}, mineSettings = {};
-        Object.keys(blg).forEach(function (k) { if (k !== 'seasons' && k !== 'knownNotes') settings[k] = blg[k]; });
-        Object.keys(lg).forEach(function (k) { if (k !== 'seasons' && k !== 'knownNotes') mineSettings[k] = lg[k]; });
+        Object.keys(blg).forEach(function (k) { if (k !== 'seasons' && k !== 'knownNotes' && k !== 'scoresToolPath') settings[k] = blg[k]; });
+        Object.keys(lg).forEach(function (k) { if (k !== 'seasons' && k !== 'knownNotes' && k !== 'scoresToolPath') mineSettings[k] = lg[k]; });
         dsWalk(settings, mineSettings, '', 'settings', { names: names, out: settingsOut });
         add('lg:' + blg.id, (blg.name || 'League') + ' settings', blg.id, null, settingsOut);
         (blg.seasons || []).forEach(function (bs) {
@@ -6527,6 +7730,10 @@ document.addEventListener('DOMContentLoaded', function () {
           add('ss:' + blg.id + ':' + bs.id, lbl, blg.id, s.id, so, 'Season');
         });
       });
+      // Announcements: one that's still running (not ended) and wasn't deleted here on purpose
+      var annMiss = dsAnnMissing(data, base);
+      if (annMiss.length) areas.push({ area: 'ann', label: 'Announcements', lgId: null, sid: null, count: annMiss.length,
+        lines: annMiss.map(function (it) { return '\u201c' + (window.OFL_ANN ? annTitle(it) : (it.title || it.headline || it.template || 'Announcement')) + '\u201d is missing'; }) });
       return areas;
     }
 
@@ -6562,8 +7769,27 @@ document.addEventListener('DOMContentLoaded', function () {
       });
       return n;
     }
+    function dsAnnMissing(data, base) {
+      var bA = (base.announcements && Array.isArray(base.announcements.items)) ? base.announcements.items : [];
+      var mine = (data.announcements && Array.isArray(data.announcements.items)) ? data.announcements.items : [];
+      var removed = (data.announcements && Array.isArray(data.announcements.removed)) ? data.announcements.removed : [];
+      return bA.filter(function (it) {
+        if (!it || !it.id || removed.indexOf(it.id) !== -1) return false;
+        if (window.OFL_ANN && window.OFL_ANN.statusFor(it, base) === 'ended') return false;
+        return !mine.some(function (x) { return x && x.id === it.id; });
+      });
+    }
     function dsRestore(data, base, area) {
       var n = 0;
+      if (!area || area === 'ann') {
+        var miss = dsAnnMissing(data, base);
+        if (miss.length) {
+          if (!data.announcements || typeof data.announcements !== 'object' || Array.isArray(data.announcements)) data.announcements = { items: [] };
+          if (!Array.isArray(data.announcements.items)) data.announcements.items = [];
+          miss.forEach(function (it) { data.announcements.items.push(dsClone(it)); n++; });
+        }
+        if (area === 'ann') return n;
+      }
       if (!area || area === 'roster') {
         if (!data.masterRoster) data.masterRoster = [];
         n += dsFill(base.masterRoster, data.masterRoster, 'masterRoster');
@@ -6578,8 +7804,8 @@ document.addEventListener('DOMContentLoaded', function () {
         }
         if (!area || area === 'lg:' + blg.id) {
           var settings = {}, holder = {};
-          Object.keys(blg).forEach(function (k) { if (k !== 'seasons' && k !== 'knownNotes') settings[k] = blg[k]; });
-          Object.keys(lg).forEach(function (k) { if (k !== 'seasons' && k !== 'knownNotes') holder[k] = lg[k]; });
+          Object.keys(blg).forEach(function (k) { if (k !== 'seasons' && k !== 'knownNotes' && k !== 'scoresToolPath') settings[k] = blg[k]; });
+          Object.keys(lg).forEach(function (k) { if (k !== 'seasons' && k !== 'knownNotes' && k !== 'scoresToolPath') holder[k] = lg[k]; });
           var c = dsFill(settings, holder, 'settings');
           if (c) { Object.keys(holder).forEach(function (k) { lg[k] = holder[k]; }); n += c; }
         }
@@ -6715,6 +7941,7 @@ document.addEventListener('DOMContentLoaded', function () {
     /* ── Data Safety on the Desk ── */
     function dsOpen(a) {
       return function () {
+        if (a.area === 'ann') { v2Go('/announcements'); return; }
         if (a.area === 'roster' || a.lgId === null) { v2Go('/roster'); return; }
         if (!a.sid) { v2Go('/league/' + encodeURIComponent(a.lgId) + '/info'); return; }
         v2Go(v2SeasonPath({ id: a.lgId }, { id: a.sid }));
@@ -6825,12 +8052,19 @@ document.addEventListener('DOMContentLoaded', function () {
        back here (the same object as window.OFL_WEEK_IMPORT), and we answer
          { type:'ofl-week-import-ack', ok, message }.
        Nothing is written until Apply on the review sheet. The tool's
-       location is kept in this browser only (never exported).
+       location is saved on the OFC league in ofl-data.js (scoresToolPath), so it
+       survives the browser clearing its storage. A location saved by an older
+       version of this page (in this browser) is still used until you save one.
     ══════════════════════════════════════════════════════ */
     var SCORES_TOOL_KEY = 'ofl_ofc_tool_path', SCORES_TOOL_DEFAULT = 'ofc-import-tool.html';
     var scoresWin = null, wkInHandlers = [];
 
+    function scoresOfcLeague() {
+      return (workingConfig.leagueData || []).find(function (l) { return l.name === 'OFC'; }) || null;
+    }
     function scoresToolPath() {
+      var lg = scoresOfcLeague();
+      if (lg && lg.scoresToolPath) return lg.scoresToolPath;
       try { return localStorage.getItem(SCORES_TOOL_KEY) || SCORES_TOOL_DEFAULT; } catch (e) { return SCORES_TOOL_DEFAULT; }
     }
     function scoresOfc() {
@@ -7084,23 +8318,29 @@ document.addEventListener('DOMContentLoaded', function () {
           } }]);
     }
 
-    /* ── Where the tool lives (this browser only) ── */
+    /* ── Where the tool lives (saved in ofl-data.js on the OFC league) ── */
     function scoresSettings() {
       wkInOpen('OFC Import Tool Location',
         '<p class="wkin-text">The file name or path of the tool, next to ofl-data.html, e.g. <code>ofc-import-tool.html</code> or <code>tools/ofc-import-tool.html</code>. ' +
-        'Saved in this browser only; it isn’t part of ofl-data.js. If the new tab says the file can’t be found, check this.</p>' +
+        'Saved in ofl-data.js, so Export Config to keep it. If the new tab says the file can’t be found, check this.</p>' +
         '<input type="text" class="admin-input" id="wkInPath" spellcheck="false" value="' + esc(scoresToolPath()) + '" />',
         [{ label: 'Use default', fn: function () { document.getElementById('wkInPath').value = SCORES_TOOL_DEFAULT; } },
          { label: 'Cancel', fn: wkInClose },
          { label: 'Save', primary: true, fn: function () {
             var v = (document.getElementById('wkInPath').value || '').trim();
-            try {
-              if (!v || v === SCORES_TOOL_DEFAULT) localStorage.removeItem(SCORES_TOOL_KEY);
-              else localStorage.setItem(SCORES_TOOL_KEY, v);
-            } catch (x) { /* ignore */ }
+            var lg = scoresOfcLeague();
+            if (!lg) { wkInClose(); showToast('✗  No OFC league found', 3000); return; }
+            var was = lg.scoresToolPath || '';
+            if (!v || v === SCORES_TOOL_DEFAULT) delete lg.scoresToolPath;
+            else lg.scoresToolPath = v;
+            try { localStorage.removeItem(SCORES_TOOL_KEY); } catch (x) { /* old browser-only setting */ }
             wkInClose();
+            if ((lg.scoresToolPath || '') !== was) {
+              localStorage.setItem('ofc_data_config', JSON.stringify(workingConfig));
+              markDirty();
+            }
             scheduleDesk();
-            showToast('✓  Tool location: ' + (v || SCORES_TOOL_DEFAULT));
+            showToast('✓  Tool location: ' + (v || SCORES_TOOL_DEFAULT) + ' — Export Config to save it');
           } }]);
     }
 

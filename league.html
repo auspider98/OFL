@@ -688,7 +688,7 @@
   </div><!-- /leaguePage -->
 
   <script src="sound.js"></script>
-  <script src="ofl-announcements.js"></script><script src="announcements.js"></script>
+  <script src="announcements.js"></script>
   <script src="menu.js"></script>
 
   <script>
@@ -4260,27 +4260,34 @@
             whGames.forEach(function (g) { whDramaById[g.id] = whDrama(g); });
 
             // ── 3. Pick for one season's Week N ──
-            // Order: not yet featured → featured longest ago; rematch before any-teams;
-            // then strongest drama; MOTW pairing first among rematches; then most recent.
-            function whPickFor(yr, pairs, motwPair, featured) {
+            // Order: older seasons first (the last two seasons wait unless the game
+            // is an all-time #1 record); then a year not used yet this season; then
+            // not yet featured → featured longest ago; rematch before any-teams;
+            // then strongest drama; MOTW pairing first among rematches; then oldest.
+            var whUsed = {};   // season year → years already featured in its earlier weeks
+            function whPickFor(wkNum, yr, pairs, motwPair, featured) {
               function isPair(g, p) { return (g.hi.mid === p[0] && g.lo.mid === p[1]) || (g.hi.mid === p[1] && g.lo.mid === p[0]); }
-              var cands = [];
-              (whByWk[whWk] || []).forEach(function (g) {
+              var usedYrs = whUsed[yr] || [], cands = [];
+              (whByWk[wkNum] || []).forEach(function (g) {
                 if (g.year >= yr) return;
                 var d = whDramaById[g.id];
                 if (!d) return;
                 var rematch = pairs.some(function (p) { return isPair(g, p); });
                 cands.push({ g: g, d: d, rematch: rematch, motw: !!(motwPair && isPair(g, motwPair)),
-                             fy: featured[g.id] || 0 });
+                             fy: featured[g.id] || 0,
+                             recent: g.year >= yr - 2 && !(d.tier === 0 && d.strength === 1),
+                             used: usedYrs.filter(function (u) { return u === g.year; }).length });
               });
               cands.sort(function (x, y) {
-                return ((x.fy ? 1 : 0) - (y.fy ? 1 : 0)) ||
+                return ((x.recent ? 1 : 0) - (y.recent ? 1 : 0)) ||
+                       (x.used - y.used) ||
+                       ((x.fy ? 1 : 0) - (y.fy ? 1 : 0)) ||
                        (x.fy - y.fy) ||
                        ((y.rematch ? 1 : 0) - (x.rematch ? 1 : 0)) ||
                        (x.d.tier - y.d.tier) ||
                        ((y.motw ? 1 : 0) - (x.motw ? 1 : 0)) ||
                        (x.d.strength - y.d.strength) ||
-                       (y.g.year - x.g.year);
+                       (x.g.year - y.g.year);
               });
               return cands[0] || null;
             }
@@ -4288,24 +4295,36 @@
               return (wk.games || []).map(function (g) { return [g.home && g.home.memberId, g.away && g.away.memberId]; })
                 .filter(function (p) { return p[0] && p[1]; });
             }
+            function whMotwPair(ssn, wk) {
+              var mi = motwPickIndex(ssn, wk), mg = mi > -1 ? wk.games[mi] : null;
+              return mg && mg.home && mg.away ? [mg.home.memberId, mg.away.memberId] : null;
+            }
 
             // ── 4. Replay past seasons' Week N picks so each game gets its turn ──
-            var whFeatured = {};   // game id → season year it was featured
-            (league.seasons || []).slice().sort(function (x, y) { return whYr(x) - whYr(y); }).forEach(function (ssn) {
-              var yr = whYr(ssn);
-              if (!yr || ssn === current || (whCurYr && yr >= whCurYr)) return;
-              var wkN = (ssn.weeks || []).find(function (w) { return w.weekNumber === whWk; });
-              if (!wkN) return;
-              var mi = motwPickIndex(ssn, wkN);
-              var mg = mi > -1 ? wkN.games[mi] : null;
-              var pk = whPickFor(yr, whPairsOf(wkN), mg ? [mg.home.memberId, mg.away.memberId] : null, whFeatured);
-              if (pk) whFeatured[pk.g.id] = yr;
-            });
+            function whFeaturedFor(wkNum) {
+              var feat = {};   // game id → season year it was featured
+              (league.seasons || []).slice().sort(function (x, y) { return whYr(x) - whYr(y); }).forEach(function (ssn) {
+                var yr = whYr(ssn);
+                if (!yr || ssn === current || (whCurYr && yr >= whCurYr)) return;
+                var wkN = (ssn.weeks || []).find(function (w) { return w.weekNumber === wkNum; });
+                if (!wkN) return;
+                var pk = whPickFor(wkNum, yr, whPairsOf(wkN), whMotwPair(ssn, wkN), feat);
+                if (pk) feat[pk.g.id] = yr;
+              });
+              return feat;
+            }
 
-            // ── 5. This season's pick ──
+            // ── 5. This season's pick (earlier weeks replayed first, so the years spread out) ──
+            var whKey = whCurYr || 9999;
+            whUsed[whKey] = [];
+            (current.weeks || []).filter(function (w) { return w.weekNumber && w.weekNumber < whWk; })
+              .sort(function (x, y) { return x.weekNumber - y.weekNumber; }).forEach(function (w) {
+                var pk = whPickFor(w.weekNumber, whKey, whPairsOf(w), whMotwPair(current, w), whFeaturedFor(w.weekNumber));
+                if (pk) whUsed[whKey].push(pk.g.year);
+              });
             var whMotwG = motwIdx > -1 ? currentWeek.games[motwIdx] : null;
-            var whChoice = whPickFor(whCurYr || 9999, whPairsOf(currentWeek),
-                                     whMotwG ? [whMotwG.home.memberId, whMotwG.away.memberId] : null, whFeatured);
+            var whChoice = whPickFor(whWk, whKey, whPairsOf(currentWeek),
+                                     whMotwG ? [whMotwG.home.memberId, whMotwG.away.memberId] : null, whFeaturedFor(whWk));
             var whPick = null;
             if (whChoice) {
               whPick = {
