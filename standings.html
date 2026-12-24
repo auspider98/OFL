@@ -727,12 +727,11 @@
             cb.titleYears.push(season.year || '?');
           }
 
-          // Stat awards (non-champion)
-          awardDefs.forEach(function (a) {
+          // Stat awards (non-champion), completed seasons only
+          if (season.isFinal) awardDefs.forEach(function (a) {
             if (a.key === 'champion') return;
             var statDef = (schema.stats || []).find(function (s) { return s.awardKey === a.key; });
-            if (!statDef) return;
-            var stat = stats[statDef.key];
+            var stat = stats[statDef ? statDef.key : a.key];   // some awards have no tracked stat; they're saved under their own key
             if (!stat) return;
             var awardName = (lg.awards && lg.awards[a.key]) || a.defaultLabel || a.key;
             var winners = Array.isArray(stat) ? stat : [stat];

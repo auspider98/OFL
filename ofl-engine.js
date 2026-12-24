@@ -447,7 +447,8 @@
           var statDef = (schema.stats || []).find(function (s) { return s.awardKey === a.key; });
           var statKey = statDef ? statDef.key : a.key;
           var stat    = stats[statKey];
-          if (!stat || stat.memberId !== mid) return;
+          // A shared award is saved as a list of winners; each of them gets it
+          if (![].concat(stat || []).some(function (w) { return w && w.memberId === mid; })) return;
           awards.push({
             awardName:  (league.awards && league.awards[a.key]) || a.defaultLabel || a.key,
             awardImage: (league.awardImages && league.awardImages[a.key]) || '',
