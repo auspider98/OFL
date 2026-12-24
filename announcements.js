@@ -122,8 +122,54 @@
     return rw.length >= reg && rw.every(function (w) { return w.isComplete; });
   }
   function weeksDoneCount(ssn) { return (ssn.weeks || []).filter(function (w) { return w.isComplete; }).length; }
-  function latestCompleteWeek(ssn) { var w = weeksSorted(ssn).filter(function (x) { return x.isComplete; }); return w[w.length - 1] || null; }
+  /* Playoff weeks in the same shape as a regular week (league.html draws them the same way), plus
+     po: 1 = Semifinals week, 2 = Finals week. Built from season.playoffs; a week counts as created
+     once it's added in the Playoffs tab, and complete once its Week Complete switch is on. */
+  var PO_WEEK_NAMES = ['', 'Semifinals', 'Finals Week'];
+  function lastRegWeek(ssn) {   // finished seasons without a setting: the weeks on file
+    var reg = parseInt(ssn.regularSeasonWeeks, 10) || 0;
+    if (!reg && ssn.isFinal === true) (ssn.weeks || []).forEach(function (w) { reg = Math.max(reg, w.weekNumber || 0); });
+    return reg || 15;
+  }
+  function playoffWeeks(ssn) {
+    if (!ssn) return [];
+    var po = ssn.playoffs || {}, pw = ssn.playoffWeeks || {}, done = ssn.playoffRoundsComplete || {};
+    return [1, 2].map(function (stage) {
+      var key = stage === 1 ? 'semis' : 'finals', games = [];
+      ['semis', 'finals', 'consolation'].forEach(function (k) {
+        if (!Array.isArray(po[k])) return;
+        po[k].forEach(function (g) {
+          if (!g || (!g.gameType && !g.homeMemberId && !g.awayMemberId)) return;   // blank placeholder
+          if ((k === 'semis' || g.gameType === 'Consolation Semifinal' ? 1 : 2) !== stage) return;
+          games.push({
+            home: { memberId: g.homeMemberId || '', ownerName: g.homeOwnerName || '', teamName: g.homeTeamName || '', score: g.homeScore, projected: g.homeProjected },
+            away: { memberId: g.awayMemberId || '', ownerName: g.awayOwnerName || '', teamName: g.awayTeamName || '', score: g.awayScore, projected: g.awayProjected },
+            gameType: g.gameType || (k === 'semis' ? 'Semifinal' : k === 'finals' ? 'Championship' : ''), badge: g.badge
+          });
+        });
+      });
+      if (!pw[key] && !games.length) return null;
+      return { weekNumber: lastRegWeek(ssn) + stage, isComplete: ssn.isFinal === true || !!done[key], highScorer: (pw[key] || {}).highScorer || {}, games: games, po: stage };
+    }).filter(Boolean);
+  }
+  // Regular weeks, then any playoff weeks
+  function allWeeks(ssn) {
+    if (!ssn) return [];
+    var po = playoffWeeks(ssn), reg = lastRegWeek(ssn);
+    return weeksSorted(ssn).filter(function (w) { return !po.length || (w.weekNumber || 0) <= reg; }).concat(po);
+  }
+  // 'Week 9', or the round for a playoff week: 'Semifinals', 'Finals Week'
+  function weekLabel(ssn, n) {
+    var st = (parseInt(n, 10) || 0) - lastRegWeek(ssn || {});
+    return playoffWeeks(ssn).length && PO_WEEK_NAMES[st] && st > 0 ? PO_WEEK_NAMES[st] : 'Week ' + n;
+  }
+  // "When week n is created": nothing comes after Finals Week, so the step after it is Season Complete
+  function afterFinals(ssn, n) { return playoffWeeks(ssn).length > 0 && num(n) > lastRegWeek(ssn) + 2; }
+  function weekCreated(ssn, n) { return afterFinals(ssn, n) ? ssn.isFinal === true : !!weekByNum(ssn, n); }
+  function latestCompleteWeek(ssn) { var w = allWeeks(ssn).filter(function (x) { return x.isComplete; }); return w[w.length - 1] || null; }
   function openWeek(ssn) {
+    var po = playoffWeeks(ssn).filter(function (w) { return (w.games || []).length; });
+    if (po.length) return find(po, function (w) { return !w.isComplete; });   // the first playoff week still to play
     var ws = weeksSorted(ssn), last = ws[ws.length - 1];
     return last && !last.isComplete && (last.games || []).length ? last : null;
   }
@@ -135,8 +181,8 @@
     for (var r = 0; r < BRC_ROUNDS.length; r++) { if (!done[BRC_ROUNDS[r][0]]) break; out.push(r); }
     return out;
   }
-  function maxWeek(ssn) { return (ssn && ssn.weeks || []).reduce(function (m, w) { return Math.max(m, w.weekNumber || 0); }, 0); }
-  function weekByNum(ssn, n) { return find(ssn.weeks, function (w) { return String(w.weekNumber) === String(n); }); }
+  function maxWeek(ssn) { return allWeeks(ssn).reduce(function (m, w) { return Math.max(m, w.weekNumber || 0); }, 0); }
+  function weekByNum(ssn, n) { return find(allWeeks(ssn), function (w) { return String(w.weekNumber) === String(n); }); }
 
   // memberId → { w, l, ties, pf, pa, high } from a list of weeks (completed ones only)
   function tally(wkList) {
@@ -190,6 +236,10 @@
   function motwPick(ssn, wk) {
     var games = (wk && wk.games) || [];
     if (!games.length) return -1;
+    if (wk.po) {   // playoffs: the first semifinal, or the Championship
+      for (var pi = 0; pi < games.length; pi++) if (games[pi].gameType === (wk.po === 1 ? 'Semifinal' : 'Championship')) return pi;
+      return -1;
+    }
     var wkNum = wk.weekNumber || 0, idx = -1;
     var ov = ((ssn.motwOverrides || {})[String(wkNum)] || '').split('|');
     if (ov[0]) {
@@ -228,7 +278,7 @@
     blowout: ['Blowout Alert', 'Blowout', '#a0a0a0'], basement: ['Basement Bash', 'Basement Bash', '#5fa8a0']
   };
   function motwBadge(ssn, wk) {
-    var ch = (ssn.motwBadges || {})[String(wk.weekNumber || '')];
+    var ch = wk.po ? ((wk.games || [])[motwPick(ssn, wk)] || {}).badge : (ssn.motwBadges || {})[String(wk.weekNumber || '')];   // playoffs: saved on the game
     if (!ch || ch === 'none') return null;
     if (typeof ch === 'object') {
       var lbl = String(ch.label || '').trim();
@@ -533,14 +583,15 @@
   }
   R.recap = function (ann, lg, ssn) {
     var wk = ann.week && ann.week !== 'auto' ? weekByNum(ssn, ann.week) : latestCompleteWeek(ssn);
-    if (!wk) return no(ann.week && ann.week !== 'auto' ? 'Week ' + ann.week + ' isn\u2019t in the ' + ssn.year + ' data.' : 'No week of ' + ssn.year + ' is marked complete yet.', 'wait');
-    if (!wk.isComplete) return no('Week ' + wk.weekNumber + ' isn\u2019t marked complete yet. Recaps use completed weeks only.', 'wait');
+    if (!wk) return no(ann.week && ann.week !== 'auto' ? weekLabel(ssn, ann.week) + ' isn\u2019t in the ' + ssn.year + ' data.' : 'No week of ' + ssn.year + ' is marked complete yet.', 'wait');
+    if (!wk.isComplete) return no(weekLabel(ssn, wk.weekNumber) + ' isn\u2019t marked complete yet. Recaps use completed weeks only.', 'wait');
     if (ann.endWhenStale && ann.week && ann.week !== 'auto') {
-      var later = (ssn.weeks || []).some(function (w) { return w.isComplete && (w.weekNumber || 0) > (wk.weekNumber || 0); });
+      var later = allWeeks(ssn).some(function (w) { return w.isComplete && (w.weekNumber || 0) > (wk.weekNumber || 0); });
       if (later) return no('A newer week is complete, so this recap has ended.', 'over');
+      if (wk.po === 2 && ssn.isFinal === true) return no('The season is complete, so this recap has ended.', 'over');   // no week comes after the finals
     }
     var games = (wk.games || []).map(function (g) { return sides(g, lg, ssn); }).filter(function (x) { return x.h.id && x.a.id && (x.h.s || x.a.s); });
-    if (!games.length) return no('Week ' + wk.weekNumber + ' has no scores.');
+    if (!games.length) return no(weekLabel(ssn, wk.weekNumber) + ' has no scores.');
     var top = null, close = null, blow = null;
     games.forEach(function (x) {
       [x.h, x.a].forEach(function (s) { if (!top || s.s > top.s) top = s; });
@@ -557,25 +608,33 @@
     if (partOn(ann, 'topPlayer') && hs && hs.playerName) vm.rows.push({ k: 'Top player', v: hs.playerName, s: pts(hs.points) + (hs.teamName ? ' \u00b7 ' + hs.teamName : '') });
     if (partOn(ann, 'closest') && close) { var c = wl(close.x); vm.rows.push({ k: 'Closest game', v: c[0].team + ' over ' + c[1].team, s: 'by ' + pts(close.m) }); }
     if (partOn(ann, 'blowout') && blow && blow.x !== close.x) { var b = wl(blow.x); vm.rows.push({ k: 'Biggest blowout', v: b[0].team + ' over ' + b[1].team, s: 'by ' + pts(blow.m) }); }
-    if (partOn(ann, 'motw')) {
+    if (partOn(ann, 'motw') && wk.po) {   // playoffs: both semifinals, or the Championship
+      (wk.games || []).forEach(function (pg) {
+        if (pg.gameType !== (wk.po === 1 ? 'Semifinal' : 'Championship')) return;
+        var px = sides(pg, lg, ssn);
+        if (!px.h.id || !px.a.id || (!px.h.s && !px.a.s)) return;
+        var pr = wl(px);
+        vm.rows.push({ k: pg.gameType, v: pr[0].team + ' over ' + pr[1].team, s: pts(pr[0].s) + ' \u2013 ' + pts(pr[1].s) });
+      });
+    } else if (partOn(ann, 'motw')) {
       var i = motwPick(ssn, wk), g = i > -1 ? wk.games[i] : null;
       if (g) { var mx = wl(sides(g, lg, ssn)); vm.rows.push({ k: 'Matchup of the Week', v: mx[0].team + ' over ' + mx[1].team, s: pts(mx[0].s) + ' \u2013 ' + pts(mx[1].s) }); }
     }
     return finish(ann, vm, {
-      lg: lg, kicker: '{league} \u00b7 {year} Season', headline: 'Week {week} Recap', sub: '',
-      button: { label: 'Read the Gazette', href: 'gazette.html?league=' + String(lg.name).toLowerCase() + '&season=' + encodeURIComponent(ssn.year) + '&week=' + wk.weekNumber },
+      lg: lg, kicker: '{league} \u00b7 {year} Season', headline: wk.po ? PO_WEEK_NAMES[wk.po] + ' Recap' : 'Week {week} Recap', sub: '',
+      button: { label: 'Read the Gazette', href: 'gazette.html?league=' + String(lg.name).toLowerCase() + '&season=' + encodeURIComponent(ssn.year) + '&week=' + (wk.po ? ['', 'semis', 'final'][wk.po] : wk.weekNumber) },
       ribbonBody: top.team + ' led with ' + pts(top.s)
     });
   };
 
   R.motw = function (ann, lg, ssn) {
     var wk = ann.week && ann.week !== 'auto' ? weekByNum(ssn, ann.week) : openWeek(ssn);
-    if (!wk) return no(ann.week && ann.week !== 'auto' ? 'Week ' + ann.week + ' isn\u2019t in the ' + ssn.year + ' data.' : 'No open week with matchups yet. Add next week\u2019s games first.', 'wait');
-    if (wk.isComplete && (ann.endWhenStale || !ann.week || ann.week === 'auto')) return no('Week ' + wk.weekNumber + ' is complete, so its matchup preview has ended.', 'over');
+    if (!wk) return no(ann.week && ann.week !== 'auto' ? weekLabel(ssn, ann.week) + ' isn\u2019t in the ' + ssn.year + ' data.' : 'No open week with matchups yet. Add next week\u2019s games first.', 'wait');
+    if (wk.isComplete && (ann.endWhenStale || !ann.week || ann.week === 'auto')) return no(weekLabel(ssn, wk.weekNumber) + (wk.po === 1 ? ' are' : ' is') + ' complete, so its matchup preview has ended.', 'over');
     var i = motwPick(ssn, wk), g = i > -1 ? wk.games[i] : null;
-    if (!g || !g.home || !g.away || !g.home.memberId || !g.away.memberId) return no('Couldn\u2019t pick a Matchup of the Week for week ' + wk.weekNumber + '.');
-    var prior = (ssn.weeks || []).filter(function (w) { return w.isComplete && (w.weekNumber || 0) < (wk.weekNumber || 0); });
-    var t = tally(prior);
+    if (!g || !g.home || !g.away || !g.home.memberId || !g.away.memberId) return no(wk.po ? 'The ' + (wk.po === 1 ? 'semifinal' : 'Championship') + ' teams aren\u2019t set yet.' : 'Couldn\u2019t pick a Matchup of the Week for week ' + wk.weekNumber + '.');
+    var prior = (ssn.weeks || []).filter(function (w) { return w.isComplete && (w.weekNumber || 0) < (wk.weekNumber || 0) && (!wk.po || (w.weekNumber || 0) <= lastRegWeek(ssn)); });
+    var t = tally(prior);   // playoffs: the regular-season record
     var A = teamInfo(lg, ssn, g.home.memberId), B = teamInfo(lg, ssn, g.away.memberId);
     A.rec = recStr(t[A.id] || { w: 0, l: 0, ties: 0 }); B.rec = recStr(t[B.id] || { w: 0, l: 0, ties: 0 });
     var vm = base(ann, lg, ssn, A, { week: wk.weekNumber, teamA: A.team, teamB: B.team });
@@ -587,10 +646,15 @@
       b: { src: B.logo, init: initials(B.team), team: B.team, owner: B.owner, rec: B.rec, c: readable(B.c1 || '#888888', 3) },
       badge: badge };
     var rec = partOn(ann, 'records');
+    // Semifinals week has two featured games: the first is drawn large, the other is listed under it
+    var others = wk.po === 1 ? wk.games.filter(function (x, xi) { return xi !== i && x.gameType === 'Semifinal' && x.home.memberId && x.away.memberId; }).map(function (x) {
+      return teamInfo(lg, ssn, x.home.memberId).team + ' vs ' + teamInfo(lg, ssn, x.away.memberId).team;
+    }) : [];
+    others.forEach(function (o) { vm.rows.push({ k: 'Other semifinal', v: o }); });
     return finish(ann, vm, {
-      lg: lg, kicker: 'Week {week} \u00b7 Matchup of the Week', headline: '', sub: '',
+      lg: lg, kicker: wk.po === 2 ? '{year} {league} Championship' : wk.po ? 'Semifinals \u00b7 Matchup of the Week' : 'Week {week} \u00b7 Matchup of the Week', headline: '', sub: '',
       button: { label: 'See the matchup', href: 'league.html?league=' + encodeURIComponent(lg.name) },
-      ribbonBody: A.team + (rec ? ' (' + A.rec + ')' : '') + ' vs ' + B.team + (rec ? ' (' + B.rec + ')' : '') + (badge ? ' \u00b7 ' + badge.label : '')
+      ribbonBody: A.team + (rec ? ' (' + A.rec + ')' : '') + ' vs ' + B.team + (rec ? ' (' + B.rec + ')' : '') + (badge ? ' \u00b7 ' + badge.label : '') + others.map(function (o) { return ' \u00b7 ' + o; }).join('')
     });
   };
 
@@ -677,8 +741,8 @@
       // "When a week is created" start and end (OFC): waits for / ends at that week in the data
       if (lg && lg.sport === 'football' && (num(ann.startOnWeek) || num(ann.endOnWeek))) {
         var ws = seasonFor(lg, ann.seasonId);
-        if (num(ann.startOnWeek) && !weekByNum(ws || {}, num(ann.startOnWeek))) return no('Waits until Week ' + num(ann.startOnWeek) + ' is created.', 'wait');
-        if (num(ann.endOnWeek) && weekByNum(ws || {}, num(ann.endOnWeek))) return no('Ended when Week ' + num(ann.endOnWeek) + ' was created.', 'over');
+        if (num(ann.startOnWeek) && !weekCreated(ws || {}, num(ann.startOnWeek))) return no(afterFinals(ws, num(ann.startOnWeek)) ? 'Waits until the season is complete.' : 'Waits until ' + weekLabel(ws, num(ann.startOnWeek)).replace(/^Semifinals$/, 'Semifinals week') + ' is created.', 'wait');
+        if (num(ann.endOnWeek) && weekCreated(ws || {}, num(ann.endOnWeek))) return no(afterFinals(ws, num(ann.endOnWeek)) ? 'Ended when the season was completed.' : 'Ended when ' + weekLabel(ws, num(ann.endOnWeek)).replace(/^Semifinals$/, 'Semifinals week') + ' was created.', 'over');
       }
       if (ann.template === 'notice') return resolveNotice(ann, lg);
       if (ann.template === 'countdown') return R.countdown(ann, lg);
@@ -1083,7 +1147,7 @@
     defaultPages: defaultPages, leaguePageKey: leaguePageKey, awardList: awardList,
     // data helpers (the editor's event checks use the same rules)
     currentSeason: currentSeason, regDone: regDone, regWeeks: regWeeks, latestCompleteWeek: latestCompleteWeek,
-    openWeek: openWeek, awardWinner: awardWinner,
+    openWeek: openWeek, allWeeks: allWeeks, weekLabel: weekLabel, afterFinals: afterFinals, awardWinner: awardWinner,
     teamInfo: function (lg, ssn, mid, d) { var prev = DATA; DATA = d || null; try { return teamInfo(lg, ssn, mid); } finally { DATA = prev; } }
   };
 

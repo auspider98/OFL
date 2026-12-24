@@ -449,7 +449,7 @@
     var REAL_PLAYOFF = { 'Wild Card': true, 'Semifinal': true, 'Championship': true };
     function poType(g, roundLabel) {
       var t = g.gameType || '';
-      if (/toilet|5th/i.test(t)) return 'Toilet Bowl';
+      if (/toilet|5th|7th|consolation 3rd/i.test(t)) return 'Toilet Bowl';   // 7th Place in 8-team seasons, 5th Place before that
       if (/3rd|third/i.test(t)) return '3rd Place';
       return t || roundLabel;
     }
@@ -510,10 +510,11 @@
         });
         // Playoffs: finished seasons count every round; a season in progress only
         // counts rounds switched to Round Complete in ofl-data.html
+        // (a Consolation Semifinal is played in Semifinals week, so it counts with the semifinals)
         var p = s.playoffs || {}, done = s.playoffRoundsComplete || {};
         [['wildcard', 'Wild Card', 99], ['semis', 'Semifinal', 100], ['consolation', 'Consolation', 101], ['finals', 'Championship', 102]].forEach(function (r) {
-          if (!s.isFinal && !done[r[0]]) return;
           (p[r[0]] || []).forEach(function (g) {
+            if (!s.isFinal && !done[g.gameType === 'Consolation Semifinal' ? 'semis' : r[0]]) return;
             var type = poType(g, r[1]);
             var hs = num(g.homeScore), as_ = num(g.awayScore);
             if (!g.homeMemberId || !g.awayMemberId || (!hs && !as_)) return;

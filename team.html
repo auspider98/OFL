@@ -896,7 +896,7 @@
         }
 
         var pr = getPlayoffResult(memberId, season, ofcLeague);
-        if (pr !== 'missed')    playoffAppearances++;
+        if (pr && pr !== 'missed') playoffAppearances++;   // null = season still in progress
         if (pr === 'champion')  championships++;
         if (pr === 'champion' || pr === 'finals') finalAppearances++;
 
@@ -904,6 +904,7 @@
         (season.weeks || []).forEach(function (week) {
           if (week.highScorer && week.highScorer.memberId === memberId) mvpCount++;
         });
+        mvpCount += playoffMvps(season, memberId).length;
       });
 
       var seasonsPlayed = (ofcLeague.seasons || []).filter(function (s) {
@@ -915,6 +916,15 @@
       var winPct = totalGames > 0 ? ((wins + ties * 0.5) / totalGames) : 0;
 
       return { wins, losses, ties, regW, regL, regT, poW, poL, poT, playoffAppearances, championships, finalAppearances, mvpCount, winPct, seasonsPlayed };
+    }
+
+    /* Playoff weeks this member had the MVP: ['Semis', 'Finals']. Completed weeks only. */
+    function playoffMvps(season, memberId) {
+      var pw = season.playoffWeeks || {}, done = season.playoffRoundsComplete || {};
+      return [['semis', 'Semis'], ['finals', 'Finals']].filter(function (r) {
+        var hs = (pw[r[0]] || {}).highScorer;
+        return hs && hs.memberId === memberId && (season.isFinal || done[r[0]]);
+      }).map(function (r) { return r[1]; });
     }
 
     /* ── Head-to-head records ─────────────────────────────── */
@@ -957,10 +967,11 @@
 
         // Playoff meetings count too: every round once the season is final,
         // or rounds switched to complete in ofl-data.html for a season in progress
+        // (a Consolation Semifinal is played in Semifinals week, so it counts with the semifinals)
         var po = season.playoffs || {}, poDone = season.playoffRoundsComplete || {};
         ['wildcard', 'semis', 'finals', 'consolation'].forEach(function (rk) {
-          if (!season.isFinal && !poDone[rk]) return;
           (po[rk] || []).forEach(function (g) {
+            if (!season.isFinal && !poDone[g.gameType === 'Consolation Semifinal' ? 'semis' : rk]) return;
             var isHome = g.homeMemberId === memberId, isAway = g.awayMemberId === memberId;
             if (!isHome && !isAway) return;
             var oppId = isHome ? g.awayMemberId : g.homeMemberId;
@@ -1017,6 +1028,7 @@
             weeks.push(week.weekNumber || '?');
           }
         });
+        weeks = weeks.concat(playoffMvps(season, memberId));   // playoff weeks, by round name
         if (weeks.length) {
           seasons.push({ year: season.year || '?', weeks: weeks, count: weeks.length });
         }
@@ -1387,7 +1399,7 @@
       ═════════════════════════════════════════════════════ */
       var mvpCardsHtml = mvpLog.map(function (s) {
         var chips = s.weeks.map(function (w) {
-          return '<span class="team-mvp-week-chip">Wk ' + esc(w) + '</span>';
+          return '<span class="team-mvp-week-chip">' + (w === 'Semis' || w === 'Finals' ? '' : 'Wk ') + esc(w) + '</span>';
         }).join('');
         return '<div class="team-mvp-season-card">' +
           '<div class="team-mvp-season-year">' + esc(s.year) + ' Season</div>' +
@@ -1545,7 +1557,7 @@
       var odds = mine ? mine.playoff : (me.rank <= E.ofc.PLAYOFF_TEAMS ? 1 : 0);
 
       var statusTxt, statusCol;
-      if (!games.length) { statusTxt = odds ? 'Playoff Bound' : 'Season Over'; statusCol = odds ? '#4caf7d' : '#d94f4f'; }
+      if (!games.length) { statusTxt = odds ? 'Playoff Bound' : 'Consolation Bracket'; statusCol = odds ? '#4caf7d' : '#e8c864'; }
       else if (odds >= 0.995) { statusTxt = 'All But In'; statusCol = '#4caf7d'; }
       else if (odds >= 0.6) { statusTxt = 'In Control'; statusCol = '#4caf7d'; }
       else if (odds >= 0.35) { statusTxt = 'On the Bubble'; statusCol = '#e8c864'; }
@@ -1579,19 +1591,30 @@
       }
       var PO = S.playoffs || {}, ROUND_LAB = { wildcard: ['WC', 'Wild Card'], semis: ['SF', 'Semifinal'], consolation: ['C', 'Consolation'], finals: ['F', 'Championship'] };
       var rounds = ['wildcard', 'semis', 'consolation', 'finals'].concat(Object.keys(PO).filter(function (k) { return !ROUND_LAB[k] && Array.isArray(PO[k]); }));
+      /* Consolation games go by their own names; the average covers every playoff game played the same week */
+      var TYPE_LAB = { 'Consolation Semifinal': ['CS', 'Consolation Semifinal'], '3rd Place': ['3rd', '3rd Place'], 'Consolation Championship': ['CC', 'Consolation Championship'],
+        '5th Place': ['TB', 'Toilet Bowl'], '7th Place': ['TB', 'Toilet Bowl'] };
+      function poWeek(rk, g) { return rk === 'wildcard' ? 0 : (rk === 'semis' || g.gameType === 'Consolation Semifinal' ? 1 : 2); }
+      var wkScores = {};
+      rounds.forEach(function (rk) {
+        (Array.isArray(PO[rk]) ? PO[rk] : []).forEach(function (g) {
+          var hs = parseFloat(g.homeScore) || 0, as = parseFloat(g.awayScore) || 0, w = poWeek(rk, g);
+          if (hs > 0 || as > 0) (wkScores[w] = wkScores[w] || []).push(hs, as);
+        });
+      });
       rounds.forEach(function (rk) {
         var gs = Array.isArray(PO[rk]) ? PO[rk] : [];
-        var scored = [], mineG = [];
+        var mineG = [];
         gs.forEach(function (g) {
-          var hs = parseFloat(g.homeScore), as = parseFloat(g.awayScore), done = hs > 0 || as > 0;
-          if (done) scored.push(hs || 0, as || 0);
-          if (g.homeMemberId === m) mineG.push({ s: hs, os: as, o: g.awayMemberId, done: done });
-          else if (g.awayMemberId === m) mineG.push({ s: as, os: hs, o: g.homeMemberId, done: done });
+          var hs = parseFloat(g.homeScore), as = parseFloat(g.awayScore), done = hs > 0 || as > 0, tl = rk === 'consolation' ? TYPE_LAB[g.gameType] : null;
+          if (g.homeMemberId === m) mineG.push({ s: hs, os: as, o: g.awayMemberId, done: done, tl: tl, w: poWeek(rk, g) });
+          else if (g.awayMemberId === m) mineG.push({ s: as, os: hs, o: g.homeMemberId, done: done, tl: tl, w: poWeek(rk, g) });
         });
-        var rAvg = scored.length ? scored.reduce(function (a, b) { return a + b; }, 0) / scored.length : null;
+        mineG.sort(function (a, b) { return a.w - b.w; });
         var lab = ROUND_LAB[rk] || [rk.charAt(0).toUpperCase(), rk];
         mineG.forEach(function (g, gi) {
-          var l = lab[0] + (mineG.length > 1 ? gi + 1 : ''), nm = lab[1] + (mineG.length > 1 ? ' ' + (gi + 1) : '');
+          var sc = wkScores[g.w] || [], rAvg = sc.length ? sc.reduce(function (a, b) { return a + b; }, 0) / sc.length : null;
+          var l = g.tl ? g.tl[0] : lab[0] + (mineG.length > 1 ? gi + 1 : ''), nm = g.tl ? g.tl[1] : lab[1] + (mineG.length > 1 ? ' ' + (gi + 1) : '');
           if (g.done) wcols.push({ lab: l, name: nm, s: g.s || 0, os: g.os || 0, o: g.o, res: (g.s || 0) > (g.os || 0) ? 'W' : (g.s || 0) < (g.os || 0) ? 'L' : 'T', avg: rAvg, po: true });
           else wcols.push({ lab: l, name: nm, o: g.o, up: true, po: true });
         });

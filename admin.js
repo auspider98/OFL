@@ -113,7 +113,7 @@ var SPORT_STAT_SCHEMAS = {
       },
       {
         key: "lastPlace",
-        label: "Last Place Finisher",
+        label: "Toilet Bowl Winner",
         awardKey: "lastPlace",
         type: "owner",
         fromStandings: true,
@@ -141,7 +141,7 @@ var SPORT_STAT_SCHEMAS = {
       { key: "seasonPointsLeader",    defaultLabel: "The Cannon",            hint: "Most Season Points By Player" },
       { key: "mostPointsFor",         defaultLabel: "Unstoppable Trophy",    hint: "Most Season Points For" },
       { key: "mostPointsAgainst",     defaultLabel: "The Hard Luck Trophy",  hint: "Most Season Points Against" },
-      { key: "lastPlace",             defaultLabel: "The Toilet Bowl Crown", hint: "Last Place Finisher" },
+      { key: "lastPlace",             defaultLabel: "The Toilet Bowl Crown", hint: "Toilet Bowl Winner" },
       { key: "closestWin",            defaultLabel: "The Nail Biter",        hint: "Closest Win of the Season" },
       { key: "lucklace",              defaultLabel: "The Lucklace",          hint: "Luckiest Team" },
       { key: "jinxed",                defaultLabel: "Jinxed Award",          hint: "Unluckiest Team" },

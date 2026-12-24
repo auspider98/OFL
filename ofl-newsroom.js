@@ -411,8 +411,10 @@
      Playoff games live in season.playoffs, not in the weekly schedule.
      Seeds = final regular-season standings. The Championship Edition waits
      until the season is marked final, so a champion entered early never shows.
-     Consolation games: "3rd Place" and the Toilet Bowl (the consolation
-     championship — a game labeled Toilet Bowl or 5th Place).
+     Semifinals (and Wild Card) wait until the round is marked complete.
+     Consolation games: "3rd Place", the Consolation Championship (8-team
+     seasons) and the Toilet Bowl — the last-place game: 7th Place in 8-team
+     seasons, 5th Place in the 6-team seasons before 2026.
   ══════════════════════════════════════════════════════════ */
   var OFC_LG = E.ofc.league;
   var PO_ROUNDS = [
@@ -428,13 +430,16 @@
       return { h: g.homeMemberId, a: g.awayMemberId, hs: num(g.homeScore), as: num(g.awayScore), ht: g.homeTeamName || '', at: g.awayTeamName || '', type: g.gameType || '' };
     });
   }
-  function isToilet(g) { return /toilet|5th/i.test(g.type || ''); }
-  function isThird(g) { return /3rd|third/i.test(g.type || ''); }
+  function isToilet(g) { return /toilet|5th|7th|consolation 3rd/i.test(g.type || ''); }
+  function isThird(g) { return /3rd|third/i.test(g.type || '') && !isToilet(g); }
+  function isConsChamp(g) { return /consolation champ/i.test(g.type || ''); }
   /* Playoff rounds that get an edition for a season */
   function playoffRoundsOf(season) {
     return PO_ROUNDS.filter(function (r) {
       if (!poGames(season, r.key).length) return false;
-      return r.key !== 'finals' || !!season.isFinal;   // champion stays hidden until the season is final
+      if (season.isFinal) return true;
+      if (r.key === 'finals') return false;             // champion stays hidden until the season is final
+      return !!(season.playoffRoundsComplete || {})[r.key];   // no winners announced from live scores
     });
   }
   /* Every playoff score on file (for the playoff scoring record) */
@@ -466,7 +471,7 @@
     var R = poRound(k) || PO_ROUNDS[1], ri = PO_ROUNDS.indexOf(R), yr = parseInt(season.year, 10), fin = R.key === 'finals';
     var K = E.ofc.lastDone(season), reg = standingsThrough(season, K);
     var main = poGames(season, R.key);
-    var cons = fin ? poGames(season, 'consolation').filter(function (g) { return isThird(g) || isToilet(g); }) : [];
+    var cons = fin ? poGames(season, 'consolation').filter(function (g) { return isThird(g) || isConsChamp(g) || isToilet(g); }) : [];
     var T = {};
     reg.rows.forEach(function (r) { T[r.id] = ident(r.id, r.name); });
     main.concat(cons).forEach(function (g) {
@@ -557,18 +562,25 @@
       }
     }
 
-    /* Championship Edition: the 3rd-place game and the Toilet Bowl */
+    /* Championship Edition: the 3rd-place game, the Consolation Championship and the Toilet Bowl */
     cons.forEach(function (g) {
       if (g.hs === g.as) return;
       curGame = 'c' + g.h + '|' + g.a;
       var hW = g.hs > g.as, Wid = hW ? g.h : g.a, Lid = hW ? g.a : g.h, ws = Math.max(g.hs, g.as), ls = Math.min(g.hs, g.as), tb = isToilet(g);
+      if (isConsChamp(g)) {
+        add(32, 'cc' + Wid, Wid, 'consolationChamp', gv(Wid, Lid, ws, ls, { round: 'Consolation Championship' }),
+          { kicker: 'Consolation Championship', head: '{W} {W:wins|win} The Consolation Bracket' },
+          '<p>' + who(Wid) + ' beat ' + who(Lid) + ' ' + f2(ws) + '–' + f2(ls) + ' to win the Consolation Championship and finish 5th.</p>',
+          Wid, { W: Wid, L: Lid });
+        return;
+      }
       add(tb ? 34 : 30, (tb ? 'tb' : 'tp') + Wid, Wid, tb ? 'toiletBowl' : 'thirdPlace', gv(Wid, Lid, ws, ls, { round: tb ? 'Toilet Bowl' : '3rd-place game' }),
         tb ? { kicker: 'Toilet Bowl', head: '{W} {W:wins|win} The Toilet Bowl' } : { kicker: '3rd Place', head: '{W} {W:takes|take} Third' },
-        '<p>' + who(Wid) + ' beat ' + who(Lid) + ' ' + f2(ws) + '–' + f2(ls) + (tb ? ' to win the Toilet Bowl, the OFC consolation championship.' : ' in the 3rd-place game.') + '</p>',
+        '<p>' + who(Wid) + ' beat ' + who(Lid) + ' ' + f2(ws) + '–' + f2(ls) + (tb ? (/5th/i.test(g.type) ? ' to win the Toilet Bowl, the OFC consolation championship.' : ' to win the Toilet Bowl and stay out of last place.') : ' in the 3rd-place game.') + '</p>',
         Wid, { W: Wid, L: Lid });
     });
 
-    var picked = pickStories(stories);
+    var picked = pickStories(stories, cons.some(isConsChamp) ? 5 : 4);   // 8-team seasons have one more game to cover
     picked.forEach(function (st, i) {   // Playa Gags
       var gl = st.team && T[st.team] ? gagLine(st.team, W8.edNo, 'ofcpo' + i, { owner: T[st.team].owner, team: T[st.team].team }) : '';
       if (gl) st.body = withCloser(st.body, gl);
@@ -838,11 +850,11 @@
     return { season: season, r: r, an: an, rows: rows, post: post, games: games, out: out, alive: alive, gone: gone, M: M, seed: seed, ch: ch, ru: ru, WB: WB, stories: picked };
   }
 
-  function pickStories(stories) {
+  function pickStories(stories, max) {
     stories.sort(function (a, b) { return b.score - a.score; });
     var seenGame = {}, seenTeam = {}, picked = [];
     stories.forEach(function (st) {
-      if (picked.length >= 4 || seenGame[st.game] || (st.team && seenTeam[st.team])) return;
+      if (picked.length >= (max || 4) || seenGame[st.game] || (st.team && seenTeam[st.team])) return;
       seenGame[st.game] = 1; if (st.team) seenTeam[st.team] = 1; picked.push(st);
     });
     return picked;
@@ -982,7 +994,7 @@
     BLUE: BLUE, BRC_FIRST: BRC_FIRST, AWARDS: AWARDS, FIRST_YEAR: 2016,
     seriesThrough: seriesThrough, listNames: listNames, verb: verb, poss: poss, cap: cap,
     phrasebook: PB, fill: fill, lowercase: lowercaseDom, lowercaseText: lowercaseText,
-    ofc: { editions: EDITIONS, write: writeEdition, classifieds: classifieds, ident: ident, playoffGames: poGames, playoffRounds: PO_ROUNDS, isToiletBowl: isToilet, isThirdPlace: isThird },
+    ofc: { editions: EDITIONS, write: writeEdition, classifieds: classifieds, ident: ident, playoffGames: poGames, playoffRounds: PO_ROUNDS, isToiletBowl: isToilet, isThirdPlace: isThird, isConsolationChamp: isConsChamp },
     brc: { editions: BEDITIONS, write: writeBRC, writeRound: writeBRCRound, writeFinal: writeBRCFinal, classifieds: brcClassifieds },
     latest: latest
   };

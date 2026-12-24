@@ -523,7 +523,12 @@
 
         // MVP counts
         var mvpCounts = {};
-        (s.weeks||[]).forEach(function(wk) {
+        // Playoff weeks count too, once complete (season.playoffWeeks, from the Playoffs tab)
+        var mvpPoDone = s.playoffRoundsComplete || {};
+        var mvpWeeks = (s.weeks||[]).concat([['semis','Semifinals'],['finals','Finals Week']].map(function(r) {
+          return { label: r[1], isComplete: !!(fin || mvpPoDone[r[0]]), highScorer: ((s.playoffWeeks||{})[r[0]]||{}).highScorer };
+        }));
+        mvpWeeks.forEach(function(wk) {
           if (!wk.isComplete) return;   // finished weeks only
           var hs = wk.highScorer;
           if (hs && hs.memberId) {
@@ -534,7 +539,7 @@
           }
           var pts = parseFloat((hs||{}).points) || 0;
           if (pts > 0) {
-            var wl = 'Wk ' + (wk.weekNumber||'?') + ', ' + (s.year||'?');
+            var wl = (wk.label || 'Wk ' + (wk.weekNumber||'?')) + ', ' + (s.year||'?');
             var entry = {
               value:      pts,
               memberId:   (hs||{}).memberId  || null,
@@ -581,10 +586,11 @@
         var po = s.playoffs || {};
         var poRounds = ['wildcard','semis','finals','consolation'];
         // Season in progress: only rounds switched to complete in ofl-data.html
+        // (a Consolation Semifinal is played in Semifinals week, so it counts with the semifinals)
         var poDone = s.playoffRoundsComplete || {};
         poRounds.forEach(function(roundKey) {
-          if (!fin && !poDone[roundKey]) return;
           (po[roundKey]||[]).forEach(function(mu) {
+            if (!fin && !poDone[mu.gameType === 'Consolation Semifinal' ? 'semis' : roundKey]) return;
             var hs = parseFloat(mu.homeScore) || 0;
             var as_ = parseFloat(mu.awayScore) || 0;
             if (!hs && !as_) return;

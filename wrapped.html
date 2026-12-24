@@ -407,7 +407,7 @@
         ed.stories.forEach(function (s, i) {
           if (s.photo !== m && s.team !== m) return;
           var sc = (s.score || 0) + (i === 0 ? 30 : 0) + (s.photo === m ? 5 : 0);
-          if (!head || sc >= head.sc) head = { sc: sc, s: s, k: e.k, lead: i === 0 };
+          if (!head || sc >= head.sc) head = { sc: sc, s: s, k: e.k, ed: (e.po ? e.label : 'Week ' + e.k) + ' Edition', lead: i === 0 };
         });
       });
 
@@ -529,7 +529,7 @@
         var H = W.head.s;
         S.push({ bg: glow(c, 2, '#15120c'), html:
           '<div class="wr-k wr-r" style="--d:.1">You Made the Paper</div>' +
-          '<div class="wr-clip wr-r wr-pop" style="--d:.3"><div class="wr-clip-mast">The OFC Gazette</div><div class="wr-clip-date">' + W.yr + ' &middot; Week ' + W.head.k + ' Edition' + (W.head.lead ? ' &middot; Front Page' : '') + '</div>' +
+          '<div class="wr-clip wr-r wr-pop" style="--d:.3"><div class="wr-clip-mast">The OFC Gazette</div><div class="wr-clip-date">' + W.yr + ' &middot; ' + esc(W.head.ed) + (W.head.lead ? ' &middot; Front Page' : '') + '</div>' +
             '<div class="wr-clip-k">' + esc(H.kicker) + '</div><div class="wr-clip-h">' + esc(H.head) + '</div>' + (H.sub ? '<p class="wr-clip-s">' + H.sub + '</p>' : '') + '</div>' +
           '<div class="wr-btns wr-r" style="--d:1"><a class="wr-btn is-ghost" href="gazette.html?league=ofc&season=' + W.yr + '&week=' + W.head.k + '">Read the Edition</a></div>' });
       }

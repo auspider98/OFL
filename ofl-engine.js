@@ -125,14 +125,15 @@
      (wild card, semifinals, title game, 3rd place and Toilet Bowl).
      Finished seasons (isFinal) count every round. A season in progress counts only the
      rounds switched to complete in ofl-data.html (season.playoffRoundsComplete).
+     A Consolation Semifinal is played in Semifinals week, so it counts with the semifinals.
      Returns { w, l, t, gp } */
   function playoffRecord(season, mid) {
     var out = { w: 0, l: 0, t: 0, gp: 0 };
     if (!season || !mid) return out;
     var po = season.playoffs || {}, done = season.playoffRoundsComplete || {};
     ['wildcard', 'semis', 'finals', 'consolation'].forEach(function (k) {
-      if (!season.isFinal && !done[k]) return;
       (po[k] || []).forEach(function (g) {
+        if (!season.isFinal && !done[g.gameType === 'Consolation Semifinal' ? 'semis' : k]) return;
         if (g.homeMemberId !== mid && g.awayMemberId !== mid) return;
         if (!g.homeMemberId || !g.awayMemberId) return;
         if (g.homeScore === '' || g.homeScore == null || g.awayScore === '' || g.awayScore == null) return;

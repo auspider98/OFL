@@ -1260,15 +1260,53 @@
       return parseInt(season.regularSeasonWeeks, 10) || 15;
     }
 
+    // ── OFC playoff weeks, shaped like regular weeks ──────────
+    // Built from season.playoffs + season.playoffWeeks: [Semifinals, Finals Week], each
+    // { weekNumber, isComplete, highScorer, games, po: 1 | 2 }. A week that hasn't been
+    // added isn't in the list. Each game also carries its gameType and badge choice.
+    var PO_WEEK_ORDER = ['Semifinal', 'Championship', '3rd Place', 'Consolation Semifinal', 'Consolation Championship', '5th Place', '7th Place'];
+    function ofcPlayoffWeeks(season) {
+      var po = season.playoffs || {}, pw = season.playoffWeeks || {}, done = season.playoffRoundsComplete || {};
+      var reg = parseInt(season.regularSeasonWeeks, 10) || 0;
+      if (!reg && season.isFinal) (season.weeks || []).forEach(function (w) { reg = Math.max(reg, w.weekNumber || 0); });
+      reg = reg || 15;
+      return [1, 2].map(function (stage) {
+        var key = stage === 1 ? 'semis' : 'finals', games = [];
+        ['semis', 'finals', 'consolation'].forEach(function (k) {
+          (po[k] || []).forEach(function (g) {
+            if (!g.gameType && !g.homeMemberId && !g.awayMemberId) return;   // blank placeholder
+            if ((k === 'semis' || g.gameType === 'Consolation Semifinal' ? 1 : 2) !== stage) return;
+            games.push({
+              home: { memberId: g.homeMemberId || '', ownerName: g.homeOwnerName || '', teamName: g.homeTeamName || '', score: g.homeScore, projected: g.homeProjected },
+              away: { memberId: g.awayMemberId || '', ownerName: g.awayOwnerName || '', teamName: g.awayTeamName || '', score: g.awayScore, projected: g.awayProjected },
+              gameType: g.gameType || (k === 'semis' ? 'Semifinal' : k === 'finals' ? 'Championship' : ''), badge: g.badge, ord: games.length
+            });
+          });
+        });
+        if (!pw[key] && !games.length) return null;
+        function rank(g) { var i = PO_WEEK_ORDER.indexOf(g.gameType); return i < 0 ? 99 : i; }
+        games.sort(function (a, b) { return rank(a) - rank(b) || a.ord - b.ord; });
+        return { weekNumber: reg + stage, isComplete: !!(season.isFinal || done[key]), highScorer: (pw[key] || {}).highScorer || {}, games: games, po: stage };
+      }).filter(Boolean);
+    }
+    // Regular weeks plus any playoff weeks (a stray playoff week saved in Weekly Games is left out)
+    function ofcAllWeeks(season) {
+      var po = ofcPlayoffWeeks(season), reg = regularSeasonWeeks(season);
+      var wks = (season.weeks || []).filter(function (w) { return !po.length || season.isFinal || (w.weekNumber || 0) <= reg; });
+      return wks.concat(po);
+    }
+
     // ── Mathematical clinch / elimination ─────────────────────
     // Uses wins only and treats every tie as lost, so a tag never
     // appears early: 'y' = locked #1 seed, 'x' = locked playoff berth,
     // 'e' = can no longer reach the top 4. Returns { memberId: 'y'|'x'|'e' }.
+    // Once the regular season is complete, the seeds are final: wins, then points for.
+    // (Not the order of the table, which changes to playoff finish after Finals Week.)
     function computeClinchStatus(season) {
-      var PLAYOFF_TEAMS = 4;
-      var done = (season.weeks || []).filter(function (w) { return w.isComplete; });
+      var PLAYOFF_TEAMS = 4, reg = regularSeasonWeeks(season);
+      var done = (season.weeks || []).filter(function (w) { return w.isComplete && (w.weekNumber || 0) <= reg; });
       if (!done.length) return {};
-      var wins = {};
+      var wins = {}, pf = {};
       done.forEach(function (w) {
         (w.games || []).forEach(function (g) {
           var h = g.home || {}, a = g.away || {};
@@ -1276,14 +1314,20 @@
           if (wins[h.memberId] === undefined) wins[h.memberId] = 0;
           if (wins[a.memberId] === undefined) wins[a.memberId] = 0;
           var hs = parseFloat(h.score) || 0, as_ = parseFloat(a.score) || 0;
+          pf[h.memberId] = (pf[h.memberId] || 0) + hs; pf[a.memberId] = (pf[a.memberId] || 0) + as_;
           if (hs > as_) wins[h.memberId]++; else if (as_ > hs) wins[a.memberId]++;
           else { wins[h.memberId] += 0.5; wins[a.memberId] += 0.5; }
         });
       });
       var ids = Object.keys(wins);
       if (ids.length <= PLAYOFF_TEAMS) return {};
-      var left = Math.max(0, regularSeasonWeeks(season) - done.length);
+      var left = Math.max(0, reg - done.length);
       var out = {};
+      if (!left) {
+        ids.sort(function (a, b) { return wins[b] - wins[a] || pf[b] - pf[a]; })
+          .forEach(function (id, i) { out[id] = i === 0 ? 'y' : i < PLAYOFF_TEAMS ? 'x' : 'e'; });
+        return out;
+      }
       ids.forEach(function (id) {
         var floor = wins[id], ceil = wins[id] + left;
         var canCatch  = ids.filter(function (o) { return o !== id && wins[o] + left >= floor; }).length;
@@ -1324,7 +1368,7 @@
     function gazetteCardWanted(league, current) {
       if (!window.OFL_NEWSROOM || !current || current.isFinal) return false;
       if (league.sport === 'football') {
-        var wks = (current.weeks || []).slice().sort(function (a, b) { return (a.weekNumber || 0) - (b.weekNumber || 0); });
+        var wks = ofcAllWeeks(current).sort(function (a, b) { return (a.weekNumber || 0) - (b.weekNumber || 0); });
         var last = wks[wks.length - 1];
         return !!(last && last.isComplete);
       }
@@ -1519,7 +1563,7 @@
       // highestIndividualScore — highest highScorer.points across all weeks
       if (!hasStored('highestIndividualScore')) {
         var bestHigh = null;
-        weeks.forEach(function (w) {
+        weeks.concat(ofcPlayoffWeeks(season)).forEach(function (w) {
           var hs = w.highScorer;
           if (!hs || !hs.memberId) return;
           var pts = parseFloat(hs.points) || 0;
@@ -1671,15 +1715,20 @@
           }
         }
 
-        // lastPlace — last rank in standings
-        if (!hasStored('lastPlace')) {
-          var last = standings[standings.length - 1];
-          if (last && last.memberId) {
+        // lastPlace (Toilet Bowl Ring) — the WINNER of the Toilet Bowl: 7th Place in 8-team
+        // seasons, 5th Place before that. Blank until the season or its Consolation round is complete.
+        if (!hasStored('lastPlace') && (season.isFinal === true || (season.playoffRoundsComplete || {}).consolation)) {
+          var tbGames = (season.playoffs || {}).consolation || [];
+          var tb = tbGames.find(function (g) { return g.gameType === '7th Place'; }) || tbGames.find(function (g) { return g.gameType === '5th Place'; });
+          var tbH = tb ? parseFloat(tb.homeScore) || 0 : 0, tbA = tb ? parseFloat(tb.awayScore) || 0 : 0;
+          var tbId = tbH > tbA ? tb.homeMemberId : (tbA > tbH ? tb.awayMemberId : '');
+          if (tbId) {
+            var tbRow = standings.find(function (r) { return r.memberId === tbId; }) || {};
             computed['lastPlace'] = {
-              memberId:  last.memberId,
-              ownerName: last.owner || last.ownerName || '',
-              teamName:  last.teamName || last.team || '',
-              record:    last.record || ''
+              memberId:  tbId,
+              ownerName: (tbH > tbA ? tb.homeOwnerName : tb.awayOwnerName) || tbRow.owner || '',
+              teamName:  (tbH > tbA ? tb.homeTeamName : tb.awayTeamName) || tbRow.teamName || '',
+              record:    tbRow.record || ''
             };
           }
         }
@@ -2509,7 +2558,10 @@
             '</div>';
           }
 
+          // Consolation holds several kinds of games, so each one says which it is
+          var gameLab = round.key === 'consolation' ? String(g.gameType || '').replace(/^(5th|7th) Place$/, 'Toilet Bowl') : '';
           html += '<div class="bracket-matchup">' +
+            (gameLab ? '<div class="bracket-game-label" style="font-family:var(--font-body);font-size:0.5rem;letter-spacing:0.25em;text-transform:uppercase;color:var(--accent-dim);margin-bottom:0.35rem;">' + esc(gameLab) + '</div>' : '') +
             teamHtml(g.homeMemberId, g.homeTeamName, g.homeOwnerName, homeScore, homeWon) +
             '<div class="bracket-vs">vs</div>' +
             teamHtml(g.awayMemberId, g.awayTeamName, g.awayOwnerName, awayScore, awayWon) +
@@ -3534,6 +3586,9 @@
         // ── Playoff Bracket ───────────────────────────────
         else if (key === 'bracket') {
           if (!current) return;
+          // Active season: Weekly Matchups shows the playoff games, so the bracket waits until the season is complete
+          if (!isFinal && league.sport === 'football' && ofcPlayoffWeeks(current).length &&
+              sections.some(function (x) { return x.key === 'weekly' && x.enabled; })) return;
           var bracketHtml = renderBracket(current, league, config);
           if (!bracketHtml) return;
           sectionEl = document.createElement('div');
@@ -3560,11 +3615,14 @@
         // ── Weekly Matchups (OFC active season) ───────────
         else if (key === 'weekly') {
           if (!current || isPreseason || isFinal || league.sport !== 'football') return;
-          var weeks = current.weeks || [];
+          var weeks = ofcAllWeeks(current);   // regular weeks, then the playoff weeks
           if (!weeks.length) return;
           // Show most recent week
           var currentWeek = weeks[weeks.length - 1];
           var wComplete = !!currentWeek.isComplete;
+          // Playoffs: 0 = regular season, 1 = Semifinals, 2 = Finals Week
+          var wPO    = currentWeek.po || 0;
+          var wLabel = wPO === 1 ? 'Semifinals' : wPO === 2 ? 'Finals' : 'Week ' + (currentWeek.weekNumber || '');
 
           // Build roster logo map
           var logoMap = {};
@@ -3668,6 +3726,7 @@
           function motwPickIndex(ssn, wk) {
             var games = wk.games || [];
             if (!games.length) return -1;
+            if (wk.po) return games.findIndex(function (g) { return g.gameType === (wk.po === 1 ? 'Semifinal' : 'Championship'); });
             var wkNum = wk.weekNumber || 0;
             var idx = -1;
             var ov = (ssn.motwOverrides || {})[String(wkNum)] || '';
@@ -3797,8 +3856,8 @@
               // Playoff meetings (sorted after that season's regular-season weeks)
               var po = s.playoffs || {}, poDone = s.playoffRoundsComplete || {};
               ['wildcard', 'semis', 'finals', 'consolation'].forEach(function (rk, ri) {
-                if (!s.isFinal && !poDone[rk]) return;
                 (po[rk] || []).forEach(function (g) {
+                  if (!s.isFinal && !poDone[g.gameType === 'Consolation Semifinal' ? 'semis' : rk]) return;   // played in Semifinals week
                   var gh = g.homeMemberId, ga = g.awayMemberId;
                   var sh = parseFloat(g.homeScore) || 0, sa = parseFloat(g.awayScore) || 0;
                   if (!sh && !sa) return;
@@ -3854,19 +3913,106 @@
               return esc(String(wins)) +
                 (streak >= 2 ? ' <span class="wm-streak wm-streak-w">(W' + streak + ')</span>' : '');
             }
+            if (wPO === 2) return tapeWrap(titleTapeRows(hid, aid, h2h, row, lastWin, h2hWins));
             var tieNote = h2h.ties ? ' (' + h2h.ties + ' tie' + (h2h.ties > 1 ? 's' : '') + ')' : '';
             var rows =
+              (wPO ? row(poSeedTxt(hid), 'Seed', poSeedTxt(aid)) : '') +
               row(motwRecordHtml(hid), 'Record', motwRecordHtml(aid)) +
+              (wPO ? row(poCareerTxt(hid), 'Playoff Record', poCareerTxt(aid)) : '') +
               row(esc(motwFmt(hr.pf)), 'Season PF', esc(motwFmt(ar.pf))) +
               row(hr.high ? esc(hr.high.toFixed(2)) : '—', 'Season High', ar.high ? esc(ar.high.toFixed(2)) : '—') +
               row(h2hWins(h2h.winsH, h2h.streakH), 'H2H Wins' + esc(tieNote), h2hWins(h2h.winsA, h2h.streakA)) +
               row(esc(motwFmt(h2h.ptsH)), 'H2H Points', esc(motwFmt(h2h.ptsA))) +
               row(lastWin(h2h.lastH), 'Last H2H Win', lastWin(h2h.lastA)) +
               row(esc(motwRecordFor(hid)), 'MOTW Record', esc(motwRecordFor(aid)));
+            return tapeWrap(rows);
+          }
+          function tapeWrap(rows) {
             return '<div class="wm-tape">' +
               '<button type="button" class="wm-tape-toggle" aria-expanded="false">Tale of the Tape <span class="wm-tape-caret">▾</span></button>' +
               '<div class="wm-tape-body" hidden>' + rows + '</div>' +
             '</div>';
+          }
+
+          // ── Playoff numbers (Semifinals and the OFC Championship) ──
+          // Seeds = final regular-season order (wins, then points for)
+          var poSeedOf = {};
+          if (wPO) {
+            var poReg = motwTally(weeks.filter(function (w) { return w.isComplete && !w.po; }));
+            Object.keys(poReg).sort(function (a, b) {
+              var x = poReg[a], y = poReg[b];
+              return (y.w + y.ties / 2) - (x.w + x.ties / 2) || y.pf - x.pf;
+            }).forEach(function (mid, i) { poSeedOf[mid] = i + 1; });
+          }
+          function poSeedTxt(mid) { return poSeedOf[mid] ? 'No. ' + poSeedOf[mid] : '—'; }
+          function poWLT(r) { return r.w + '-' + r.l + (r.t ? '-' + r.t : ''); }
+          // Every playoff game, every season (finished seasons, plus completed playoff weeks this season)
+          function poCareerTxt(mid) {
+            var out = { w: 0, l: 0, t: 0 };
+            if (!window.OFL_ENGINE) return '—';
+            (league.seasons || []).forEach(function (s) {
+              var r = window.OFL_ENGINE.ofc.playoffRecord(s, mid);
+              out.w += r.w; out.l += r.l; out.t += r.t;
+            });
+            return poWLT(out);
+          }
+          // OFC Championship tape. Title games are the Championship only, never the Consolation Championship.
+          function titleTapeRows(hid, aid, h2h, row, lastWin, h2hWins) {
+            function sub(t) { return '<span class="wm-tape-sub">' + esc(t) + '</span>'; }
+            function info(mid) {
+              var o = { years: [], games: 1, rec: { w: 0, l: 0, t: 0 }, road: '—' };   // games: 1 = this one
+              (league.seasons || []).forEach(function (s) {
+                if (!s.isFinal) return;
+                if (s.championMemberId === mid) o.years.push(parseInt(s.year, 10) || 0);
+                ((s.playoffs || {}).finals || []).forEach(function (g) {
+                  if (g.gameType && g.gameType !== 'Championship') return;
+                  if (g.homeMemberId !== mid && g.awayMemberId !== mid) return;
+                  var hs = parseFloat(g.homeScore) || 0, as_ = parseFloat(g.awayScore) || 0;
+                  o.games++;
+                  if (!hs && !as_) return;
+                  var me = g.homeMemberId === mid ? hs : as_, op = g.homeMemberId === mid ? as_ : hs;
+                  if (me > op) o.rec.w++; else if (me < op) o.rec.l++; else o.rec.t++;
+                });
+              });
+              o.years.sort();
+              var semi = weeks.find(function (w) { return w.po === 1; });
+              ((semi && semi.games) || []).forEach(function (g) {
+                if (g.gameType !== 'Semifinal' || (g.home.memberId !== mid && g.away.memberId !== mid)) return;
+                var me = g.home.memberId === mid ? g.home : g.away, op = me === g.home ? g.away : g.home;
+                var ms = parseFloat(me.score) || 0, os = parseFloat(op.score) || 0;
+                if (ms || os) o.road = esc(ms.toFixed(2) + ' – ' + os.toFixed(2)) + sub((ms >= os ? 'beat ' : 'lost to ') + (op.teamName || op.ownerName));
+              });
+              return o;
+            }
+            var H = info(hid), A = info(aid), meet = { h: 0, a: 0, t: 0 };
+            (league.seasons || []).forEach(function (s) {
+              var po = s.playoffs || {}, dn = s.playoffRoundsComplete || {};
+              ['wildcard', 'semis', 'finals', 'consolation'].forEach(function (k) {
+                (po[k] || []).forEach(function (g) {
+                  if (!s.isFinal && !dn[g.gameType === 'Consolation Semifinal' ? 'semis' : k]) return;
+                  var fwd = g.homeMemberId === hid && g.awayMemberId === aid, rev = g.homeMemberId === aid && g.awayMemberId === hid;
+                  var hs = parseFloat(g.homeScore) || 0, as_ = parseFloat(g.awayScore) || 0;
+                  if ((!fwd && !rev) || (!hs && !as_)) return;
+                  var x = fwd ? hs : as_, y = fwd ? as_ : hs;
+                  if (x > y) meet.h++; else if (x < y) meet.a++; else meet.t++;
+                });
+              });
+            });
+            function titles(o) { return o.years.length ? o.years.length + sub(o.years.map(function (y) { return "'" + String(y).slice(-2); }).join(' ')) : '0'; }
+            var hr = motwNow[hid] || { pf: 0, high: 0 }, ar = motwNow[aid] || { pf: 0, high: 0 };
+            return row(poSeedTxt(hid), 'Seed', poSeedTxt(aid)) +
+              row(motwRecordHtml(hid), 'Record', motwRecordHtml(aid)) +
+              row(H.road, 'Road to Final', A.road) +
+              row(titles(H), 'OFC Titles', titles(A)) +
+              row(String(H.games), 'Title Games', String(A.games)) +
+              row(poWLT(H.rec), 'Title Record', poWLT(A.rec)) +
+              row(poCareerTxt(hid), 'Playoff Record', poCareerTxt(aid)) +
+              row(esc(motwFmt(hr.pf)), 'Season PF', esc(motwFmt(ar.pf))) +
+              row(hr.high ? esc(hr.high.toFixed(2)) : '—', 'Season High', ar.high ? esc(ar.high.toFixed(2)) : '—') +
+              row(h2hWins(h2h.winsH, h2h.streakH), 'H2H Wins' + esc(h2h.ties ? ' (' + h2h.ties + ' tie' + (h2h.ties > 1 ? 's' : '') + ')' : ''), h2hWins(h2h.winsA, h2h.streakA)) +
+              row(String(meet.h), 'Playoff H2H', String(meet.a)) +
+              row(esc(motwFmt(h2h.ptsH)), 'H2H Points', esc(motwFmt(h2h.ptsA))) +
+              row(lastWin(h2h.lastH), 'Last H2H Win', lastWin(h2h.lastA));
           }
 
           // ── Matchup badges (bottom-edge, one per card) ─────
@@ -3875,7 +4021,7 @@
           var bdWkNum   = currentWeek.weekNumber || 0;
           var bdPrior   = weeks.filter(function (w) { return w.isComplete && (w.weekNumber || 0) < bdWkNum; });
           var bdTally   = motwTally(bdPrior);
-          var bdLateOK  = bdWkNum >= 8 && bdPrior.length > 0;   // Bubble Battle + Basement Bash start in Week 8
+          var bdLateOK  = !wPO && bdWkNum >= 8 && bdPrior.length > 0;   // Bubble Battle + Basement Bash start in Week 8
           function bdVal(mid) { var r = bdTally[mid]; return r ? r.w + 0.5 * r.ties : 0; }
           // Standings order (wins, then PF) across this season's roster
           var bdIds = (current.roster || []).map(function (r) { return r.memberId; }).filter(Boolean);
@@ -3885,6 +4031,12 @@
           var bdVals = bdIds.map(bdVal).sort(function (a, b) { return a - b; });
           var bdBasementLine = bdVals.length > 1 ? bdVals[1] : -1;   // two worst records (ties count)
 
+          // The underdog: 2+ fewer wins going in; in the playoffs, seeded 2+ spots lower. Returns 'h', 'a' or ''
+          function bdDog(hid, aid) {
+            var d = wPO ? ((poSeedOf[aid] && poSeedOf[hid]) ? poSeedOf[aid] - poSeedOf[hid] : 0) : bdVal(hid) - bdVal(aid);
+            return Math.abs(d) >= 2 ? (d < 0 ? 'h' : 'a') : '';
+          }
+
           // Returns { label, type } or null
           function matchupBadge(hid, aid, hScore, aScore, hProj, aProj, hasProj, gameOver) {
             if (!hid || !aid) return null;
@@ -3893,9 +4045,9 @@
             var margin = Math.abs(hScore - aScore);
             var pGap   = hasProj ? Math.abs(hProj - aProj) : null;
 
-            // 1. Upset — team with 2+ fewer wins going in
-            if (Math.abs(hV - aV) >= 2) {
-              var dogIsHome = hV < aV;
+            // 1. Upset — the underdog (see bdDog) is winning or won
+            if (bdDog(hid, aid)) {
+              var dogIsHome = bdDog(hid, aid) === 'h';
               if (live && hasProj && (dogIsHome ? hProj > aProj : aProj > hProj)) return { label: 'Upset Alert', type: 'upset' };
               if (gameOver && (dogIsHome ? hScore > aScore : aScore > hScore))     return { label: 'Upset', type: 'upset' };
             }
@@ -3930,8 +4082,8 @@
             rivalry: ['Rivalry', 'Rivalry'], shootout: ['Shootout', 'Shootout'], rock: ['Rock Fight', 'Rock Fight'],
             blowout: ['Blowout Alert', 'Blowout'], basement: ['Basement Bash', 'Basement Bash']
           };
-          function motwBadgeChoice(gameOver) {
-            var ch = (current.motwBadges || {})[String(currentWeek.weekNumber || '')];
+          function motwBadgeChoice(gameOver, g) {
+            var ch = wPO ? g.badge : (current.motwBadges || {})[String(currentWeek.weekNumber || '')];   // playoffs: saved on the game
             if (ch === undefined || ch === null || ch === '') return undefined;
             if (ch === 'none') return null;
             if (typeof ch === 'object') {
@@ -3944,7 +4096,8 @@
           }
 
           var gameCards = (currentWeek.games || []).map(function (g, gIdx) {
-            var isMotw = gIdx === motwIdx;
+            // Playoffs: both Semifinals are featured, then only the Championship
+            var isMotw = wPO ? g.gameType === (wPO === 1 ? 'Semifinal' : 'Championship') : gIdx === motwIdx;
             var hScore = parseFloat(g.home && g.home.score) || 0;
             var aScore = parseFloat(g.away && g.away.score) || 0;
             var hProj  = wmProjected(g.home);
@@ -3967,19 +4120,21 @@
               // Bar reactions follow their own conditions, independent of the badge shown
               var rxGap = Math.abs(hProj - aProj);
               var rxUpset = '';
-              if (Math.abs(bdVal(gHid) - bdVal(gAid)) >= 2) {
-                var rxDogHome = bdVal(gHid) < bdVal(gAid);
+              if (bdDog(gHid, gAid)) {
+                var rxDogHome = bdDog(gHid, gAid) === 'h';
                 if (rxDogHome ? hProj > aProj : aProj > hProj) rxUpset = rxDogHome ? 'l' : 'r';
               }
               barHtml = wmBarHtml(wmWinProb(hScore, hProj, aScore, aProj),
                                   { nail: rxGap < 5, blowout: rxGap >= 30, upsetSide: rxUpset });
             }
             var badge = matchupBadge(gHid, gAid, hScore, aScore, hProj, aProj, hasProj, gameOver);
-            if (isMotw) { var motwCh = motwBadgeChoice(gameOver); if (motwCh !== undefined) badge = motwCh; }
+            if (isMotw) { var motwCh = motwBadgeChoice(gameOver, g); if (motwCh !== undefined) badge = motwCh; }
             var badgeHtml = badge ? '<div class="wm-badge wm-badge--' + badge.type + '">' + esc(badge.label) + '</div>' : '';
             var gameCls = 'wm-game' + (isMotw ? ' wm-game--motw' : '') + (badge ? ' wm-game--badged wm-game--b-' + badge.type : '');
             var gameOpen = '<div class="' + gameCls + '">' +
-              (isMotw ? '<div class="wm-motw-tag">Matchup of the Week</div>' : '');
+              (isMotw ? '<div class="wm-motw-tag">' + (wPO === 2 ? esc(league.name || 'OFC') + ' Championship' : 'Matchup of the Week') + '</div>' : '') +
+              (wPO === 2 && !isMotw && g.gameType ? '<div style="grid-column:1/-1;text-align:center;font-family:var(--font-body);font-size:0.55rem;letter-spacing:0.3em;text-transform:uppercase;color:var(--accent-dim);">' +
+                esc(g.gameType.replace(/^(5th|7th) Place$/, 'Toilet Bowl')) + '</div>' : '');
             return gameOpen +
               '<div class="wm-team wm-team-home">' +
                 teamLogoHtml(g.home && g.home.memberId, g.home && g.home.teamName || '') +
@@ -4004,8 +4159,19 @@
           });
 
           // Featured matchup is pinned first
-          if (motwIdx > -1) gameCards.unshift(gameCards.splice(motwIdx, 1)[0]);
-          var gamesHtml = gameCards.join('');
+          var gamesHtml;
+          if (wPO) {   // bracket order, under Championship / Consolation Bracket headings
+            gamesHtml = [true, false].map(function (champ) {
+              var cards = gameCards.filter(function (c, i) {
+                return (['Semifinal', 'Championship', '3rd Place'].indexOf(currentWeek.games[i].gameType) > -1) === champ;
+              });
+              return cards.length ? '<div class="wm-bracket-head" style="font-family:var(--font-body);font-size:0.6rem;letter-spacing:0.35em;text-transform:uppercase;text-align:center;color:var(--hint-color, var(--accent-dim));margin:' +
+                (champ ? '0 0 0.7rem' : '1rem 0 0.3rem') + ';">' + (champ ? 'Championship' : 'Consolation') + ' Bracket</div>' + cards.join('') : '';
+            }).join('');
+          } else {
+            if (motwIdx > -1) gameCards.unshift(gameCards.splice(motwIdx, 1)[0]);
+            gamesHtml = gameCards.join('');
+          }
 
           // ── Shared helpers for Week Awards + History ───────
           // Current team name for an owner (from this season's roster)
@@ -4089,8 +4255,16 @@
               if (pp) waList.push({ key: 'pickpocket', award: 'Pickpocket', side: pp, big: pp.score.toFixed(2), sub: 'Low Points Win' });
               if (mg) waList.push({ key: 'mugged', award: 'Mugged',     side: mg, big: mg.score.toFixed(2), sub: 'High Points Loss' });
 
-              // 4. Heist — winner had 2+ fewer wins going in
-              if (waPrior.length) {
+              // 4. Heist — winner had 2+ fewer wins going in (playoffs: seeded 2+ spots lower)
+              if (wPO) {
+                var poHeist = null;
+                waSidesL.forEach(function (s) {
+                  var gap = (poSeedOf[s.mid] || 0) - (poSeedOf[s.oppMid] || 0);
+                  if (s.won && poSeedOf[s.oppMid] && gap >= 2 && (!poHeist || gap > poHeist.gap)) poHeist = { side: s, gap: gap };
+                });
+                if (poHeist) waList.push({ key: 'heist', award: 'Heist', side: poHeist.side,
+                  big: '#' + poSeedOf[poHeist.side.mid] + ' over #' + poSeedOf[poHeist.side.oppMid], sub: 'Big Upset Win' });
+              } else if (waPrior.length) {
                 var heist = null;
                 waSidesL.forEach(function (s) {
                   if (!s.won) return;
@@ -4103,8 +4277,8 @@
                 }
               }
 
-              // 5. Coup — alone in 1st after this week, and was not alone in 1st before it
-              if (waPrior.length) {
+              // 5. Coup — alone in 1st after this week, and was not alone in 1st before it (regular season only)
+              if (waPrior.length && !wPO) {
                 var firstBefore = waFirstPlace(waBefore), firstAfter = waFirstPlace(waAfter);
                 if (firstAfter.length === 1) {
                   var coupMid = firstAfter[0];
@@ -4152,7 +4326,13 @@
           // ── This Week in OFC History (only while the week is in progress) ──
           var historyHtml = '';
           if (!wComplete && currentWeek.weekNumber) {
-            var whWk = currentWeek.weekNumber;
+            // Playoff weeks look back at playoff games only, matched by round (101 = Semifinals week, 102 = Finals week)
+            var whWk = wPO ? 100 + wPO : currentWeek.weekNumber;
+            var whScope = wPO ? 'OFC playoff history' : 'OFC history';
+            function whWeeks(ssn) {
+              return wPO ? ofcPlayoffWeeks(ssn).map(function (w) { w.weekNumber = 100 + w.po; return w; }) : (ssn.weeks || []);
+            }
+            function whWkName(n) { return n === 101 ? 'Semifinals week' : n === 102 ? 'Finals week' : 'Week ' + n; }
 
             // ── 1. Every past regular-season game (seasons before this one) ──
             function whYr(ssn) { return parseInt(ssn.year, 10) || 0; }
@@ -4162,7 +4342,7 @@
               if (ssn === current || (ssn.id && ssn.id === current.id)) return;
               var yr = whYr(ssn);
               if (!yr || (whCurYr && yr >= whCurYr)) return;
-              (ssn.weeks || []).forEach(function (wk) {
+              whWeeks(ssn).forEach(function (wk) {
                 if (!wk.isComplete) return;
                 (wk.games || []).forEach(function (g) {
                   var hid = g.home && g.home.memberId, aid = g.away && g.away.memberId;
@@ -4173,7 +4353,7 @@
                   var A = { mid: aid, name: (g.away && g.away.teamName) || '', score: as_ };
                   var hi = hs >= as_ ? H : A, lo = hs >= as_ ? A : H;
                   whGames.push({ id: yr + '-' + (wk.weekNumber || 0) + '-' + hid + '-' + aid,
-                                 year: yr, wk: wk.weekNumber || 0, hi: hi, lo: lo,
+                                 year: yr, wk: wk.weekNumber || 0, hi: hi, lo: lo, type: g.gameType || '',
                                  margin: hi.score - lo.score, tie: hs === as_ });
                 });
               });
@@ -4220,7 +4400,7 @@
               if (best) {
                 var rk = best.i + 1;
                 return { tier: 0, strength: rk, label: 'Record Book',
-                  line: (rk === 1 ? best.r.txt.charAt(0).toUpperCase() + best.r.txt.slice(1) : '#' + rk + ' ' + best.r.txt) + ' in OFC history.',
+                  line: (rk === 1 ? best.r.txt.charAt(0).toUpperCase() + best.r.txt.slice(1) : '#' + rk + ' ' + best.r.txt) + ' in ' + whScope + '.',
                   lead: best.r.lead === 'lo' ? g.lo : g.hi, opp: best.r.lead === 'lo' ? g.hi : g.lo };
               }
               // Tier 1: Heartbreaker (under 2 points)
@@ -4234,20 +4414,20 @@
               var loRank = wkList.filter(function (x) { return x.lo.score < g.lo.score; }).length + 1;
               if (hiRank <= 3 && hiRank <= loRank) {
                 return { tier: 2, strength: hiRank, label: 'Big Score',
-                  line: (hiRank === 1 ? 'Highest' : whOrdinal(hiRank) + 'highest') + ' Week ' + g.wk + ' score ever.', lead: g.hi, opp: g.lo };
+                  line: (hiRank === 1 ? 'Highest' : whOrdinal(hiRank) + 'highest') + ' ' + whWkName(g.wk) + ' score ever.', lead: g.hi, opp: g.lo };
               }
               if (loRank <= 3) {
                 return { tier: 2, strength: loRank, label: 'Dud',
-                  line: (loRank === 1 ? 'Lowest' : whOrdinal(loRank) + 'lowest') + ' Week ' + g.wk + ' score ever.', lead: g.lo, opp: g.hi };
+                  line: (loRank === 1 ? 'Lowest' : whOrdinal(loRank) + 'lowest') + ' ' + whWkName(g.wk) + ' score ever.', lead: g.lo, opp: g.hi };
               }
               // Tier 3: Franchise High / Low (an owner's all-time best or worst)
               if (whOwn[g.hi.mid] && g.hi.score === whOwn[g.hi.mid].hi) {
                 return { tier: 3, strength: 0, label: 'Franchise High',
-                  line: whPoss(waCurrentName(g.hi.mid) || g.hi.name) + ' best score ever.', lead: g.hi, opp: g.lo };
+                  line: whPoss(waCurrentName(g.hi.mid) || g.hi.name) + ' best ' + (wPO ? 'playoff ' : '') + 'score ever.', lead: g.hi, opp: g.lo };
               }
               if (whOwn[g.lo.mid] && g.lo.score === whOwn[g.lo.mid].lo) {
                 return { tier: 3, strength: 0, label: 'Franchise Low',
-                  line: whPoss(waCurrentName(g.lo.mid) || g.lo.name) + ' worst score ever.', lead: g.lo, opp: g.hi };
+                  line: whPoss(waCurrentName(g.lo.mid) || g.lo.name) + ' worst ' + (wPO ? 'playoff ' : '') + 'score ever.', lead: g.lo, opp: g.hi };
               }
               // Tier 4: Beatdown (won by 40+)
               if (g.margin >= 40) {
@@ -4306,7 +4486,7 @@
               (league.seasons || []).slice().sort(function (x, y) { return whYr(x) - whYr(y); }).forEach(function (ssn) {
                 var yr = whYr(ssn);
                 if (!yr || ssn === current || (whCurYr && yr >= whCurYr)) return;
-                var wkN = (ssn.weeks || []).find(function (w) { return w.weekNumber === wkNum; });
+                var wkN = whWeeks(ssn).find(function (w) { return w.weekNumber === wkNum; });
                 if (!wkN) return;
                 var pk = whPickFor(wkNum, yr, whPairsOf(wkN), whMotwPair(ssn, wkN), feat);
                 if (pk) feat[pk.g.id] = yr;
@@ -4317,7 +4497,7 @@
             // ── 5. This season's pick (earlier weeks replayed first, so the years spread out) ──
             var whKey = whCurYr || 9999;
             whUsed[whKey] = [];
-            (current.weeks || []).filter(function (w) { return w.weekNumber && w.weekNumber < whWk; })
+            whWeeks(current).filter(function (w) { return w.weekNumber && w.weekNumber < whWk; })
               .sort(function (x, y) { return x.weekNumber - y.weekNumber; }).forEach(function (w) {
                 var pk = whPickFor(w.weekNumber, whKey, whPairsOf(w), whMotwPair(current, w), whFeaturedFor(w.weekNumber));
                 if (pk) whUsed[whKey].push(pk.g.year);
@@ -4343,7 +4523,7 @@
                   '<div class="wh-year" aria-hidden="true">' + esc(String(whPick.year)) + '</div>' +
                   '<div class="wh-stamp">From the Archives</div>' +
                   '<div class="wh-title">This Week in ' + esc(league.name || 'OFC') + ' History</div>' +
-                  '<div class="wh-cat">' + esc(whPick.cat) + ' · Week ' + esc(String(whWk)) + ' in ' + esc(String(whPick.year)) + '</div>' +
+                  '<div class="wh-cat">' + esc(whPick.cat) + ' · ' + esc(wPO ? whChoice.g.type.replace(/^(5th|7th) Place$/, 'Toilet Bowl') : 'Week ' + whWk) + ' in ' + esc(String(whPick.year)) + '</div>' +
                   '<div class="wh-game">' +
                     '<span class="wh-team wh-team-lead">' + waNameHtml(s0.mid, s0.name) + '</span>' +
                     '<span class="wh-score wh-score-lead">' + esc(s0.score.toFixed(2)) + '</span>' +
@@ -4387,7 +4567,7 @@
             hsHtml =
               '<div class="wa-list wa-list--mvp">' +
                 '<div class="wa-title">' +
-                  (wComplete ? 'Week ' + esc(String(currentWeek.weekNumber || '')) + ' Most Valuable Player'
+                  (wComplete ? esc(wLabel) + ' Most Valuable Player'
                              : 'Current Most Valuable Player') +
                 '</div>' +
                 waRowHtml({ mid: hs.memberId, name: hs.playerName, sub: hs.teamName || '', big: String(hs.points) + ' pts' }, '') +
@@ -4402,7 +4582,7 @@
             var rsNames  = rsCfg.names || {};
             awardsHtml =
               '<div class="wa-list">' +
-                '<div class="wa-title">Week ' + esc(String(currentWeek.weekNumber || '')) + ' ' + esc(rsTitle) + '</div>' +
+                '<div class="wa-title">' + esc(wLabel) + ' ' + esc(rsTitle) + '</div>' +
                 (rsCfg.tagline ? '<div class="wa-tagline">' + esc(rsCfg.tagline) + '</div>' : '') +
                 // 4+ awards: two columns on wide screens (rows read left → right)
                 '<div class="wa-rows' + (Math.min(waList.length, 6) >= 4 ? ' wa-rows--two' : '') + '">' +
@@ -4415,7 +4595,7 @@
 
           sectionEl = document.createElement('div');
           sectionEl.innerHTML =
-            '<div class="league-section-heading">Week ' + esc(String(currentWeek.weekNumber || '')) + ' Matchups</div>' +
+            '<div class="league-section-heading">' + esc((wPO ? 'Week ' + currentWeek.weekNumber + ' · ' : '') + wLabel) + ' Matchups</div>' +
             '<div class="wm-grid">' + gamesHtml + '</div>' +
             hsHtml +
             historyHtml +

@@ -630,6 +630,7 @@
         };
         decide(N.ofc.isThirdPlace, '3rd place', '4th place');
         N.ofc.playoffGames(season, 'semis').forEach(function (g) { put(g.h, 'Semifinals'); put(g.a, 'Semifinals'); });
+        decide(N.ofc.isConsolationChamp, 'Consolation champ', 'Consolation runner-up');
         decide(N.ofc.isToiletBowl, 'Toilet Bowl champ', 'Toilet Bowl runner-up');
         ed.reg.rows.forEach(function (r) { put(r.id, '&mdash;'); });
         main += '<section class="gz-sec"><div class="gz-sec-head">Final Standings</div>' +

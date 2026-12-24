@@ -1386,9 +1386,57 @@ window.OFL_PHRASEBOOK = {
         "There is no trophy for third. {Wo} has ordered one anyway."
       ]
     },
+    "consolationChamp": {
+      "_label": "Consolation Championship",
+      "_when": "The Consolation Championship, for 5th place in 8-team seasons (Championship Edition)",
+      "_tokens": [
+        "W",
+        "L",
+        "Wo",
+        "Lo",
+        "ws",
+        "ls",
+        "margin",
+        "marginR",
+        "year",
+        "round",
+        "Wseed",
+        "Lseed",
+        "Wrec",
+        "Lrec"
+      ],
+      "kicker": [
+        "Consolation Championship",
+        "Best Of The Rest",
+        "Fifth Place"
+      ],
+      "headline": [
+        "{W} {W:wins|win} The Consolation Bracket",
+        "Consolation Champions: {W}",
+        "{Wo} Finishes Fifth And Wants You To Know It",
+        "{W} {W:peaks|peak} Two Weeks Too Late",
+        "{L} {L:falls|fall} Short Of Falling Short"
+      ],
+      "sub": [
+        "{ws}–{ls} for fifth place and all the glory that comes with it.",
+        "The best team that didn’t make the playoffs.",
+        "Too good for the Toilet Bowl. Not good enough for anything else.",
+        "Next year starts now."
+      ],
+      "caption": [
+        "{W}, champions of the other bracket.",
+        "{Wo}, celebrating like it counts.",
+        "{L}, sixth place.",
+        "{Lo}, consoled by no one."
+      ],
+      "closer": [
+        "There is no parade for fifth. {Wo} is planning one anyway.",
+        "{Wo} would like it noted that nobody left in this bracket could beat them."
+      ]
+    },
     "toiletBowl": {
       "_label": "Toilet Bowl",
-      "_when": "The Toilet Bowl, the consolation championship (Championship Edition)",
+      "_when": "The Toilet Bowl, the last-place game: 7th Place with 8 teams, 5th Place before that (Championship Edition)",
       "_tokens": [
         "W",
         "L",
@@ -1407,7 +1455,7 @@ window.OFL_PHRASEBOOK = {
       ],
       "kicker": [
         "Toilet Bowl",
-        "Consolation Championship",
+        "Royal Flush",
         "Flush"
       ],
       "headline": [
@@ -1420,7 +1468,7 @@ window.OFL_PHRASEBOOK = {
         "{Wo} Rules The Basement"
       ],
       "sub": [
-        "{ws}–{ls} for the consolation crown.",
+        "{ws}–{ls} for the plunger.",
         "The best team that didn’t matter.",
         "A title is a title. Kind of.",
         "Somebody tell {Lo} the season is over. Officially."
