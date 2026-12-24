@@ -1047,7 +1047,7 @@
         finals:   'Finals',
         semis:    'Semis',
         wildcard: 'Wildcard',
-        missed:   'Missed'
+        missed:   'Consolation'
       };
       return '<span class="result-badge ' + result + '">' + (labels[result] || result) + '</span>';
     }
@@ -1271,7 +1271,7 @@
           '</div>' +
           '<div class="team-career-stat">' +
             '<div class="team-career-stat-value ' + (career.playoffAppearances ? 'accent' : '') + '">' + career.playoffAppearances + '</div>' +
-            '<div class="team-career-stat-label">Playoff Apps</div>' +
+            '<div class="team-career-stat-label">Top Four Finishes</div>' +
           '</div>' +
           '<div class="team-career-stat">' +
             '<div class="team-career-stat-value ' + (career.finalAppearances ? 'accent' : '') + '">' + career.finalAppearances + '</div>' +
@@ -1557,7 +1557,7 @@
       var odds = mine ? mine.playoff : (me.rank <= E.ofc.PLAYOFF_TEAMS ? 1 : 0);
 
       var statusTxt, statusCol;
-      if (!games.length) { statusTxt = odds ? 'Playoff Bound' : 'Consolation Bracket'; statusCol = odds ? '#4caf7d' : '#e8c864'; }
+      if (!games.length) { statusTxt = odds ? 'Top Four' : 'Consolation Bracket'; statusCol = odds ? '#4caf7d' : '#e8c864'; }
       else if (odds >= 0.995) { statusTxt = 'All But In'; statusCol = '#4caf7d'; }
       else if (odds >= 0.6) { statusTxt = 'In Control'; statusCol = '#4caf7d'; }
       else if (odds >= 0.35) { statusTxt = 'On the Bubble'; statusCol = '#e8c864'; }
@@ -1572,7 +1572,7 @@
           '<div class="tsn-tile"><div class="tsn-tile-v">' + rec(me) + '</div><div class="tsn-tile-l">Record</div><div class="tsn-tile-s">' + ord(me.rank) + ' of ' + st.rows.length + '</div></div>' +
           '<div class="tsn-tile"><div class="tsn-tile-v">' + Math.round(me.pf) + '</div><div class="tsn-tile-l">Points For</div><div class="tsn-tile-s">' + ord(pfRank) + ' in league</div></div>' +
           '<div class="tsn-tile"><div class="tsn-tile-v">' + streak + '</div><div class="tsn-tile-l">Streak</div><div class="tsn-tile-s">' + (me.streak && me.streak.type === 'W' ? 'Rolling' : me.streak && me.streak.type === 'L' ? 'Skidding' : '&nbsp;') + '</div></div>' +
-          '<div class="tsn-tile"><div class="tsn-tile-v is-team">' + pp(odds) + '</div><div class="tsn-tile-l">Playoff Odds</div><svg class="tsn-spark" id="tsnSpark" viewBox="0 0 100 22" preserveAspectRatio="none" aria-hidden="true"></svg></div>' +
+          '<div class="tsn-tile"><div class="tsn-tile-v is-team">' + pp(odds) + '</div><div class="tsn-tile-l">Top Four Odds</div><svg class="tsn-spark" id="tsnSpark" viewBox="0 0 100 22" preserveAspectRatio="none" aria-hidden="true"></svg></div>' +
         '</div>';
 
       /* Weekly scores: one column per game this team plays — regular-season weeks, then any playoff /
@@ -1645,10 +1645,10 @@
             '<div class="tsn-wp"><div class="tsn-wp-bar"><i class="me" style="width:' + (wp * 100).toFixed(1) + '%"></i><i class="op" style="width:' + ((1 - wp) * 100).toFixed(1) + '%"></i></div>' +
               '<div class="tsn-wp-lab"><span>' + Math.round(wp * 100) + '% win</span><span>' + Math.round((1 - wp) * 100) + '%</span></div></div>' +
             (ifWin !== null && ifLose !== null ?
-              '<div class="tsn-swing"><div class="up"><b>' + pp(ifWin) + '</b><span>Playoff odds with a win</span></div><div class="dn"><b>' + pp(ifLose) + '</b><span>With a loss</span></div></div>' : '') +
+              '<div class="tsn-swing"><div class="up"><b>' + pp(ifWin) + '</b><span>Top Four odds with a win</span></div><div class="dn"><b>' + pp(ifLose) + '</b><span>With a loss</span></div></div>' : '') +
             '<p class="tsn-note">' +
               (ser && (ser.a + ser.b + ser.t) ? 'All-time vs ' + esc(oI.owner) + ': <b>' + ser.a + '&ndash;' + ser.b + (ser.t ? '&ndash;' + ser.t : '') + '</b>. ' : 'First-ever meeting. ') +
-              (ifWin !== null && ifLose !== null && Math.abs(ifWin - ifLose) >= 0.15 ? 'This one swings <b>' + Math.round(Math.abs(ifWin - ifLose) * 100) + ' points</b> of playoff odds. Big game.' :
+              (ifWin !== null && ifLose !== null && Math.abs(ifWin - ifLose) >= 0.15 ? 'This one swings <b>' + Math.round(Math.abs(ifWin - ifLose) * 100) + ' points</b> of Top Four odds. Big game.' :
                ifWin !== null && ifLose !== null && Math.abs(ifWin - ifLose) < 0.04 ? 'Not much riding on it either way.' : '') +
               ' <a href="rivals.html?a=' + encodeURIComponent(m) + '&b=' + encodeURIComponent(opp) + '" style="color:var(--accent);">Full rivalry &#x2197;</a></p>' +
           '</div>';
@@ -1657,7 +1657,7 @@
       if (mine && mine.byWins && mine.rem) {
         var bk = mine.byWins, mark = -1;
         for (var q = 0; q < bk.length; q++) if (bk[q].n && bk[q].po >= 0.9) { mark = q; break; }
-        right += '<p class="tsn-sub"><span>Path to the Playoffs</span><span>Wins in last ' + mine.rem + '</span></p>' +
+        right += '<p class="tsn-sub"><span>Path to the Top Four</span><span>Wins in last ' + mine.rem + '</span></p>' +
           '<div class="tsn-path">' + bk.map(function (b) {
             return '<div class="' + (b.k === mark ? 'is-mark' : '') + '" style="--h:' + (b.n ? Math.round(b.po * 100) : 0) + '%" title="Win ' + b.k + ' of ' + mine.rem + ': ' + (b.n ? pp(b.po) : 'did not happen in the simulations') + '">' +
               '<b>' + (b.n ? pctTxt(b.po) : '–') + '</b><span>' + b.k + 'W</span></div>';

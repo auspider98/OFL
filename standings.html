@@ -746,10 +746,12 @@
           });
 
           // Custom awards
-          customStats.forEach(function (ca) {
-            if (!ca.winnerId) return;
-            if (memberStats[ca.winnerId] && memberStats[ca.winnerId].leagues[lgKey]) {
-              var ab = memberStats[ca.winnerId].leagues[lgKey];
+          // (the winner is saved as memberId; the award's name lives in the league's customAwards list)
+          if (season.isFinal) (lg.customAwards || []).forEach(function (ca) {
+            var entry = customStats.find(function (cs) { return cs.customAwardId === ca.id; });
+            if (!entry || !entry.memberId) return;
+            if (memberStats[entry.memberId] && memberStats[entry.memberId].leagues[lgKey]) {
+              var ab = memberStats[entry.memberId].leagues[lgKey];
               ab.awards++;
               ab.awardDetail.push({ name: ca.label || 'Award', year: season.year || '?' });
             }

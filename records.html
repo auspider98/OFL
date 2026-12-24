@@ -818,8 +818,8 @@
       defs.push({section:PS, label:'Biggest Championship Blowout',   top3: r.poChampBlowout.map( function(x){return{memberId:x.memberId,name:x.name,team:x.team||'',value:fmt(x.value,2),sub:x.sub,oppTeam:x.oppTeam||'',oppScore:x.oppScore||0,winScore:x.winScore||0};})});
       defs.push({section:PS, label:'Closest Championship Game',      top3: r.poChampClosest.map( function(x){return{memberId:x.memberId,name:x.name,team:x.team||'',value:fmt(x.value,2),sub:x.sub,oppTeam:x.oppTeam||'',oppScore:x.oppScore||0,winScore:x.winScore||0};})});
       defs.push({section:PS, label:'Most Playoff Wins — Career',     top3: r.poCareerWinsArr.map(function(x){return{memberId:x.memberId,name:x.name,value:x.wins};})});
-      defs.push({section:PS, label:'Most Playoff Appearances',       top3: r.playoffArr.map(     function(x){return{memberId:x.memberId,name:x.name,value:x.count};})});
-      defs.push({section:PS, label:'Longest Playoff Streak',         top3: r.consPlayoffsArr.map(function(x){return{memberId:x.memberId,name:x.name,value:x.best};})});
+      defs.push({section:PS, label:'Most Top Four Finishes',         top3: r.playoffArr.map(     function(x){return{memberId:x.memberId,name:x.name,value:x.count};})});
+      defs.push({section:PS, label:'Longest Top Four Streak',        top3: r.consPlayoffsArr.map(function(x){return{memberId:x.memberId,name:x.name,value:x.best};})});
       defs.push({section:PS, label:'Most Championship Appearances',  top3: r.poChampAppArr.map(  function(x){return{memberId:x.memberId,name:x.name,value:x.count};})});
       defs.push({section:PS, label:'Most Championships Won',         top3: r.poChampWonArr.map(  function(x){return{memberId:x.memberId,name:x.name,value:x.count};})});
       defs.push({section:PS, label:'Most Last-Place Finishes',       top3: r.lastPlaceArr.map(   function(x){return{memberId:x.memberId,name:x.name,value:x.count};})});

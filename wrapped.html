@@ -430,7 +430,7 @@
 
       /* 2 — record */
       var rk = me.rank, rkLine = rk === 1 ? pick(['Top of the heap.', 'King of the hill. For now.', 'First place. Act like you&rsquo;ve been there.'], seed) :
-        rk <= 4 ? pick(['Playoff company.', 'In the mix.', 'Right where you want to be.'], seed) :
+        rk <= 4 ? pick(['Top Four company.', 'In the mix.', 'Right where you want to be.'], seed) :
         rk === W.nT ? pick(['Somebody had to be last.', 'Dead last. Bold strategy.', 'The basement has a nice view of everyone.'], seed) :
         pick(['The mushy middle.', 'Not great. Not terrible.', 'Neither here nor there.'], seed);
       S.push({ bg: glow(c, 1), html:
@@ -497,7 +497,7 @@
         var endV = J[n - 1];
         var jh = (J[hiI] - J[loI] >= 0.6 ? 'What a ride.' : endV >= 0.99 ? 'Never really in doubt.' : endV <= 0.01 && J[hiI] < 0.3 ? 'It was never happening.' : 'Up and down.');
         S.push({ bg: glow(c, 0, '#0a1220'), html:
-          '<div class="wr-k wr-r" style="--d:.1">Your Playoff Odds, Week by Week</div>' +
+          '<div class="wr-k wr-r" style="--d:.1">Your Top Four Odds, Week by Week</div>' +
           '<h2 class="wr-h wr-r" style="--d:.25">' + jh + '</h2>' +
           '<svg class="wr-spark" viewBox="0 -14 ' + Wd + ' ' + (Hd + 34) + '" style="--len:' + Math.ceil(len) + '">' +
             '<line class="gd" x1="0" x2="' + Wd + '" y1="' + py(0.5) + '" y2="' + py(0.5) + '"/><text x="' + (Wd - 2) + '" y="' + (py(0.5) - 4) + '" text-anchor="end">50%</text>' +
@@ -514,8 +514,8 @@
       var endMap = {
         champ:    { k: 'How It Ended', h: '<em>Champion.</em>', p: 'The ring is yours. Every one of them has to live with it for a year.', big: '&#x1F3C6;', alt: '#2a1f00' },
         runner:   { k: 'How It Ended', h: 'So close. <em>Runner-up.</em>', p: 'One game from the ring. That one&rsquo;s going to sting for a while.', big: '2nd', alt: '#111' },
-        playoffs: { k: 'How It Ended', h: 'Made the playoffs. <em>Bounced.</em>', p: 'You got to the dance. You just didn&rsquo;t get to stay.', big: 'PO', alt: '#111' },
-        missed:   { k: 'How It Ended', h: 'No playoffs. <em>There&rsquo;s always next year.</em>', p: pick(['The draft board awaits.', 'Plenty of time to think about what went wrong.', 'Watching from the couch like the rest of us.'], seed + 'e'), big: '&#x2205;', alt: '#111' }
+        playoffs: { k: 'How It Ended', h: 'You made the Four. <em>Bounced.</em>', p: 'You got to the dance. You just didn&rsquo;t get to stay.', big: 'T4', alt: '#111' },
+        missed:   { k: 'How It Ended', h: 'Consolation Bracket. <em>There&rsquo;s always next year.</em>', p: pick(['The draft board awaits.', 'Plenty of time to think about what went wrong.', 'Still playing. Just not for the big one.'], seed + 'e'), big: '&#x2205;', alt: '#111' }
       };
       var en = endMap[W.ending];
       S.push({ k: 'end', bg: glow(W.ending === 'champ' ? '#f6c85f' : c, 1, en.alt), html:
@@ -541,7 +541,7 @@
         ['Best Week', f2(W.best.s) + ' &middot; W' + W.best.k],
         ['Luck', (W.luck >= 0 ? '+' : '&minus;') + Math.abs(W.luck).toFixed(1) + ' wins'],
         ['Nemesis', W.nem ? esc(W.nem.I.owner) : '&mdash;'],
-        ['Finish', { champ: 'Champion', runner: 'Runner-up', playoffs: 'Playoffs', missed: 'Missed' }[W.ending]]
+        ['Finish', { champ: 'Champion', runner: 'Runner-up', playoffs: 'Top Four', missed: 'Consolation' }[W.ending]]
       ], W.yr + ' OFC &middot; ' + esc(I.team), member(W.m).mugshot || I.logo, I.owner) });
       return S;
     }

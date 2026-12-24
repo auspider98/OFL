@@ -314,7 +314,7 @@
       if (a == null || b == null) return '';
       var d = Math.round((b - a) * 100);
       if (Math.abs(d) < 5) return '';
-      return ' ' + esc(cap(poss(T[id].team))) + ' playoff odds ' + (d > 0 ? 'climbed' : 'sank') + ' from ' + pctTxt(a) + '% to ' + pctTxt(b) + '%.';
+      return ' ' + esc(cap(poss(T[id].team))) + ' Top Four odds ' + (d > 0 ? 'climbed' : 'sank') + ' from ' + pctTxt(a) + '% to ' + pctTxt(b) + '%.';
     }
     function gameBody(g, Wid, Lid, ws, ls) {
       var W = T[Wid], L = T[Lid], pw = post.map[Wid], pl = post.map[Lid];
@@ -378,15 +378,15 @@
       var S = T[swings[0].id], up = swings[0].d > 0;
       add(47, 'odds' + S.id, up ? 'oddsUp' : 'oddsDown',
         { team: S.team, owner: own(S.id), from: pctTxt(oddsPre[S.id]), to: pctTxt(oddsPost[S.id]), swing: Math.round(Math.abs(swings[0].d) * 100), week: k, year: season.year },
-        { kicker: 'Playoff Picture', head: up ? '{team’s} Playoff Hopes Soar' : '{team’s} Playoff Hopes Crater' },
+        { kicker: 'Playoff Picture', head: up ? '{team’s} Top Four Hopes Soar' : '{team’s} Top Four Hopes Crater' },
         '<p>After Week ' + k + ', <b>' + esc(S.team) + '</b> ' + (up ? 'jumped' : 'dropped') + ' from ' + pctTxt(oddsPre[S.id]) + '% to ' + pctTxt(oddsPost[S.id]) +
-        '% to make the playoffs, based on 10,000 simulations of the rest of the ' + season.year + ' regular season.</p>', S.id);
+        '% to make the Top Four, based on 10,000 simulations of the rest of the ' + season.year + ' regular season.</p>', S.id);
     }
     if (season.isFinal && k === regWeeks(season)) {
       var champ = post.rows[0], field = post.rows.slice(0, PLAYOFF_TEAMS).map(function (r) { return T[r.id].team; });
       add(70, 'rs' + champ.id, 'regSeasonFinal', { team: T[champ.id].team, owner: own(champ.id), rec: rec(champ), pf: f2(champ.pf), field: listNames(field), year: season.year },
         { kicker: 'Regular Season Final', head: '{team} {team:claims|claim} The #1 Seed' },
-        '<p><b>' + esc(T[champ.id].team) + '</b> finish the regular season ' + rec(champ) + ' with ' + f2(champ.pf) + ' points. The playoff field: ' +
+        '<p><b>' + esc(T[champ.id].team) + '</b> finish the regular season ' + rec(champ) + ' with ' + f2(champ.pf) + ' points. The Championship Bracket: ' +
         post.rows.slice(0, PLAYOFF_TEAMS).map(function (r, i) { return '#' + (i + 1) + ' ' + esc(T[r.id].team) + ' (' + rec(r) + ')'; }).join(', ') + '.</p>', champ.id);
     }
 
@@ -635,7 +635,7 @@
     if (leader) ads.push(w.ad('realEstate', { team: T[leader.id].team, owner: own(leader.id), rec: rec(leader) }, { k: 'Real Estate', t: 'First place. Prime view. Currently occupied by {team}.' }));
     if (last && last.l > last.w) ads.push(w.ad('helpWanted', { team: T[last.id].team, owner: own(last.id), rec: rec(last) }, { k: 'Help Wanted', t: 'Head coach. Must be willing to relocate out of last place. Apply to {team} ({rec}).' }));
     var dead = ed.post.rows.filter(function (r) { return (ed.oddsPre[r.id] || 0) >= 0.01 && (ed.oddsPost[r.id] || 0) < 0.01; })[0];
-    if (dead && k < regWeeks(ed.season)) ads.push(w.ad('obituary', { team: T[dead.id].team, owner: own(dead.id), week: k, year: ed.season.year }, { k: 'Obituary', t: 'Here lies {team’s} season. {owner} asks for privacy.' }));
+    if (dead && k < regWeeks(ed.season)) ads.push(w.ad('obituary', { team: T[dead.id].team, owner: own(dead.id), week: k, year: ed.season.year }, { k: 'Obituary', t: 'Here lies {team’s} title run. {owner} asks for privacy.' }));
     var hot = ed.post.rows.filter(function (r) { return r.streak && r.streak.type === 'W' && r.streak.n >= 3; }).sort(function (a, b) { return b.streak.n - a.streak.n; })[0];
     if (hot) ads.push(w.ad('personals', { team: T[hot.id].team, owner: own(hot.id), streak: hot.streak.n }, { k: 'Personals', t: '{team}, {streak} straight wins, seeks worthy opponent.' }));
     if (ws.length) {

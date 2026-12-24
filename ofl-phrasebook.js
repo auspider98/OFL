@@ -907,8 +907,8 @@ window.OFL_PHRASEBOOK = {
       ]
     },
     "oddsUp": {
-      "_label": "Playoff Odds Soar",
-      "_when": "Biggest weekly playoff-odds jump of 20+ points",
+      "_label": "Top Four Odds Soar",
+      "_when": "Biggest weekly jump in Top Four odds, 20+ points",
       "_tokens": [
         "team",
         "owner",
@@ -924,24 +924,24 @@ window.OFL_PHRASEBOOK = {
         "Buy Now"
       ],
       "headline": [
-        "{team’s} Playoff Hopes Soar",
-        "{team} {team:rockets|rocket} Up The Playoff Board",
+        "{team’s} Top Four Hopes Soar",
+        "{team} {team:rockets|rocket} Up The Board",
         "{team} {team:is|are} Suddenly A Contender",
-        "Playoff Odds Up {swing} Points For {team}",
+        "Top Four Odds Up {swing} Points For {team}",
         "{team} {team:books|book} A Ticket? Not So Fast. But Maybe.",
         "Hey, {team} {team:is|are} Back In This Thing",
         "{team} {team:jumps|jump} From {from}% To {to}%",
         "Look Who’s Making A Run: {team}",
         "{owner} Is Suddenly A Contender",
-        "{owner} Is Printing Playoff Tickets",
-        "{owner’s} Playoff Odds Soar To {to}%",
+        "{owner} Is Printing Tickets To The Four",
+        "{owner’s} Top Four Odds Soar To {to}%",
         "Hey, {owner} Is Back In This Thing",
-        "{owner} Makes A Playoff Push"
+        "{owner} Makes A Push For The Four"
       ],
       "sub": [
         "Odds up {swing} points in one week.",
         "From {from}% to {to}% in seven days.",
-        "{owner} is printing playoff tickets. Prematurely.",
+        "{owner} is printing tickets to the Four. Prematurely.",
         "A big week for {team’s} January plans."
       ],
       "caption": [
@@ -958,8 +958,8 @@ window.OFL_PHRASEBOOK = {
       ]
     },
     "oddsDown": {
-      "_label": "Playoff Odds Crater",
-      "_when": "Biggest weekly playoff-odds drop of 20+ points",
+      "_label": "Top Four Odds Crater",
+      "_when": "Biggest weekly drop in Top Four odds, 20+ points",
       "_tokens": [
         "team",
         "owner",
@@ -975,25 +975,25 @@ window.OFL_PHRASEBOOK = {
         "Sell Sell Sell"
       ],
       "headline": [
-        "{team’s} Playoff Hopes Crater",
-        "{team} {team:tumbles|tumble} Down The Playoff Board",
-        "Playoff Odds Down {swing} Points For {team}",
+        "{team’s} Top Four Hopes Crater",
+        "{team} {team:tumbles|tumble} Down The Board",
+        "Top Four Odds Down {swing} Points For {team}",
         "{team} {team:is|are} Running Out Of Time",
         "Mayday, Mayday: {team} {team:is|are} Going Down",
         "{team’s} January Plans Are In Jeopardy",
         "From {from}% To {to}%: Ouch, {team}",
         "{team} Just Lost A Lot Of Ground",
-        "{owner’s} Playoff Hopes Crater",
+        "{owner’s} Top Four Hopes Crater",
         "{owner} Is Running Out Of Time",
         "{owner} Is Now Rooting For Chaos",
         "{owner’s} January Plans Are In Jeopardy",
-        "{owner} Watches The Playoff Odds Fall To {to}%"
+        "{owner} Watches The Top Four Odds Fall To {to}%"
       ],
       "sub": [
         "Odds down {swing} points in one week.",
         "From {from}% to {to}%. That’s not the direction you want, {owner}.",
         "{owner} is now rooting for chaos.",
-        "The playoff window is closing on {team}."
+        "The Top Four window is closing on {team}."
       ],
       "caption": [
         "{owner} has gone quiet.",
@@ -1022,12 +1022,12 @@ window.OFL_PHRASEBOOK = {
       "kicker": [
         "Regular Season Final",
         "The Field Is Set",
-        "Playoff Bound"
+        "Bound For The Four"
       ],
       "headline": [
         "{team} {team:claims|claim} The #1 Seed",
         "{team} {team:locks|lock} Up The Top Seed",
-        "The {year} Playoff Field Is Set",
+        "The Four Are Set",
         "{team} {team:finishes|finish} On Top At {rec}",
         "Regular Season Crown Goes To {team}",
         "{team} {team:enters|enter} The Playoffs As The Team To Beat",
@@ -1036,9 +1036,9 @@ window.OFL_PHRASEBOOK = {
         "{owner} Enters The Playoffs As The Team To Beat"
       ],
       "sub": [
-        "The regular season is in the books. {field} are playoff bound.",
+        "The regular season is in the books. {field} are bound for the Four.",
         "{rec}, the No. 1 seed, and zero excuses left.",
-        "{field} will play for the title. Everyone else, see you next year."
+        "{field} will play for the title. Everyone else, see you in the Consolation Bracket."
       ],
       "caption": [
         "The top seed, ready for January. Well, December.",
@@ -1048,7 +1048,7 @@ window.OFL_PHRASEBOOK = {
         "{team}, the team to beat."
       ],
       "closer": [
-        "Everybody else has officially started their offseason.",
+        "Everybody else has a date with the Consolation Bracket.",
         "The real season starts now."
       ]
     },
@@ -1079,19 +1079,19 @@ window.OFL_PHRASEBOOK = {
       "headline": [
         "{W} {W:advances|advance}",
         "{W} {W:punches|punch} {W:its|their} Ticket",
-        "{W} {W:sends|send} {L} Home",
-        "{L’s} Season Ends At The Hands Of {W}",
+        "{W} {W:sends|send} {L} To The 3rd Place Game",
+        "{L’s} Title Run Ends At The Hands Of {W}",
         "Survive And Advance: {W} Over {L}",
-        "{W} {W:moves|move} On, {L} {L:goes|go} Home",
+        "{W} {W:moves|move} On, {L} {L:plays|play} For Third",
         "{Wo} Is One Step Closer",
-        "{Lo’s} Season Is Over",
-        "{Wo} Sends {Lo} Packing",
+        "{Lo’s} Title Run Is Over",
+        "{Wo} Sends {Lo} To The 3rd Place Game",
         "{Wo} Handles Business In The {round}"
       ],
       "sub": [
-        "{ws}–{ls}, and {L} {L:is|are} done for the year.",
+        "{ws}–{ls}, and {L} {L:is|are} out of the title race.",
         "The No. {Wseed} seed did what No. {Wseed} seeds are supposed to do.",
-        "{Lo} gets an early start on next season.",
+        "{Lo} gets a 3rd Place game as a parting gift.",
         "On to the next round for {W}."
       ],
       "caption": [
@@ -1099,14 +1099,14 @@ window.OFL_PHRASEBOOK = {
         "{W}, playing in December.",
         "{Wo}, moving on.",
         "{Wo}, one step closer to the trophy.",
-        "{L}, done for the year.",
-        "{Lo}, cleaning out the locker.",
+        "{L}, out of the title race.",
+        "{Lo}, now playing for third.",
         "{Lo}, already talking about the draft."
       ],
       "closer": [
         "{Lo} would like everyone to remember the regular season.",
         "{W} will take it. Style points don’t carry over.",
-        "Next year starts now for {L}."
+        "There is still a 3rd Place game, {Lo}. Try to look excited."
       ]
     },
     "playoffUpset": {
@@ -1147,13 +1147,13 @@ window.OFL_PHRASEBOOK = {
       "sub": [
         "A {Wrec} No. {Wseed} seed took down a {Lrec} No. {Lseed}.",
         "The regular season is officially meaningless. Ask {Lo}.",
-        "{L} earned the higher seed and still got sent home.",
+        "{L} earned the higher seed and still got sent to the 3rd Place game.",
         "Everything {Lo} built over a {Lrec} season, gone in one afternoon."
       ],
       "caption": [
         "{W}, giant slayers.",
         "{Wo}, pictured not caring about seeds.",
-        "{L}, the higher seed, heading home.",
+        "{L}, the higher seed, now playing for third.",
         "{Lo}, staring at a {Lrec} record that no longer matters."
       ],
       "closer": [
@@ -1419,7 +1419,7 @@ window.OFL_PHRASEBOOK = {
       ],
       "sub": [
         "{ws}–{ls} for fifth place and all the glory that comes with it.",
-        "The best team that didn’t make the playoffs.",
+        "The best team that didn’t make the Four.",
         "Too good for the Toilet Bowl. Not good enough for anything else.",
         "Next year starts now."
       ],
@@ -1592,7 +1592,7 @@ window.OFL_PHRASEBOOK = {
     },
     "obituary": {
       "_label": "Obituary",
-      "_when": "A team whose playoff odds fell below 1% this week",
+      "_when": "A team whose Top Four odds fell below 1% this week",
       "_tokens": [
         "team",
         "owner",
@@ -1600,10 +1600,10 @@ window.OFL_PHRASEBOOK = {
         "year"
       ],
       "lines": [
-        "{team’s} {year} playoff hopes, age {week} weeks. Survived by a bench full of regrets. In lieu of flowers, send points to {owner}.",
-        "Here lies {team’s} season. Passed peacefully in Week {week}. {owner} asks for privacy.",
-        "Gone too soon: the {team} playoff run. Visitation at the bottom of the standings.",
-        "{team’s} playoff dreams have passed. A memorial waiver claim will be held Tuesday."
+        "{team’s} {year} Top Four hopes, age {week} weeks. Survived by a bench full of regrets. In lieu of flowers, send points to {owner}.",
+        "Here lies {team’s} title run. Passed peacefully in Week {week}. {owner} asks for privacy.",
+        "Gone too soon: the {team} title run. Visitation at the bottom of the standings.",
+        "{team’s} Top Four dreams have passed. A memorial waiver claim will be held Tuesday."
       ]
     },
     "personals": {
@@ -1650,9 +1650,9 @@ window.OFL_PHRASEBOOK = {
       ],
       "lines": [
         "{team’s} {year} title run. Passed away in the {round} at the hands of {opp}. In lieu of flowers, send points to {owner}.",
-        "Here lies {team’s} playoff hopes. Gone in the {round}. {owner} asks for privacy.",
-        "Services for {team’s} season will be held Tuesday. {opp} has been asked not to attend.",
-        "{team}, {year} playoffs. Survived by {owner} and a bench full of what-ifs."
+        "Here lies {team’s} title hopes. Gone in the {round}. {owner} asks for privacy.",
+        "Services for {team’s} title run will be held Tuesday. {opp} has been asked not to attend.",
+        "{team’s} {year} title dream. Survived by {owner} and a bench full of what-ifs."
       ]
     },
     "champServices": {

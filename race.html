@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="OFC Playoff Race — live playoff odds from 10,000 simulated seasons." />
+  <meta name="description" content="OFC Playoff Race — live Top Four odds from 10,000 simulated seasons." />
   <title>OFL — Playoff Race</title>
   <link rel="icon" type="image/png" href="assets/favicon.png" />
   <link rel="stylesheet" href="style.css" />
@@ -109,6 +109,7 @@
     }
     .race-tag.lock { color: #4caf7d; border-color: rgba(76,175,125,0.6); }
     .race-tag.out  { color: #d94f4f; border-color: rgba(217,79,79,0.6); }
+    .race-tag.con  { color: #e58a3c; border-color: rgba(229,138,60,0.65); }
     .race-tag.bubble { color: #e8c864; border-color: rgba(232,200,100,0.6); }
 
     .race-row { cursor: pointer; }
@@ -494,11 +495,17 @@
     var REG_WEEKS = SEASON ? E.ofc.regWeeks(SEASON) : 15;
 
     /* Mathematical clinch / elimination from real results (same rules as league.html):
-       wins only, every tie counted as lost, so a tag never shows early */
+       wins only, every tie counted as lost, so a tag never shows early. Once the regular season
+       is complete the seeds are final: wins, then points for. ('e' = Consolation Bracket) */
     function clinchStatus(base) {
       var left = Math.max(0, REG_WEEKS - LAST_DONE), out = {};
       if (TEAM_IDS.length <= PLAYOFF_TEAMS) return out;
       var w = {}; TEAM_IDS.forEach(function (id) { w[id] = base[id].w + base[id].t * 0.5; });
+      if (!left) {
+        TEAM_IDS.slice().sort(function (a, b) { return w[b] - w[a] || base[b].pf - base[a].pf; })
+          .forEach(function (id, i) { out[id] = i === 0 ? 'y' : i < PLAYOFF_TEAMS ? 'x' : 'e'; });
+        return out;
+      }
       TEAM_IDS.forEach(function (id) {
         var canCatch = TEAM_IDS.filter(function (o) { return o !== id && w[o] + left >= w[id]; }).length;
         var ahead    = TEAM_IDS.filter(function (o) { return o !== id && w[o] > w[id] + left; }).length;
@@ -662,8 +669,8 @@
       var top = buckets.length ? buckets[buckets.length - 1] : null;
       var head;
       if (cs === 'y') head = 'Locked up the #1 seed. Rest the starters.';
-      else if (cs === 'x') head = 'Clinched a playoff spot. Now it&rsquo;s all about seeding (' + pctLabel(r.top) + '% for #1).';
-      else if (cs === 'e') head = 'Mathematically eliminated. Spoiler season starts now.';
+      else if (cs === 'x') head = 'Clinched a Championship Bracket spot. ' + (R ? 'Now it&rsquo;s all about seeding (' + pctLabel(r.top) + '% for #1).' : 'Seeding is set.');
+      else if (cs === 'e') head = 'Headed to the Consolation Bracket.' + (R ? ' Spoiler season starts now.' : '');
       else if (!R) head = 'No games left. It&rsquo;s out of their hands now.';
       else if (r.playoff < 0.01) head = 'Hanging by a thread at ' + pctLabel(r.playoff) + '%. ' +
         (top && top.po >= 0.1 ? 'A perfect ' + R + '&ndash;0 finish would get them to ' + pctLabel(top.po) + '%. Until then, it&rsquo;s spoiler season.' : 'It&rsquo;s spoiler season.');
@@ -698,7 +705,7 @@
                                     : '<span class="v">3 or more results going their way</span>') + '</div>';
         } else lines += '<div class="race-scn out"><span class="k">Clinch</span><span class="v">Can&rsquo;t clinch on wins alone, needs a points-for tiebreaker</span></div>';
         if (sc.elim.possible) {
-          lines += '<div class="race-scn out"><span class="k">Eliminated with</span>' +
+          lines += '<div class="race-scn out"><span class="k">Out of the Top Four with</span>' +
             (sc.elim.sets.length ? sc.elim.sets.map(function (st) { return '<span class="v">' + setText(st, id, tw) + '</span>'; }).join('<span class="or">or</span>')
                                  : '<span class="v">3 or more results going against them</span>') + '</div>';
         }
@@ -871,7 +878,7 @@
         var k = Math.min(1, (fan.pts - 2) / 20);
         size = Math.round(20 + k * 8); op = (0.85 + k * 0.15).toFixed(2);
         var bits = [];
-        if (fan.po >= 1) bits.push('+' + fan.po + ' playoff odds');
+        if (fan.po >= 1) bits.push('+' + fan.po + ' Top Four odds');
         if (fan.t1 >= 2) bits.push('+' + fan.t1 + ' #1-seed odds');
         tip = F.team + ': ' + (bits.join(', ') || 'better seeding') + ' if ' + verb;
       }
@@ -920,8 +927,9 @@
         var done = s.playoffRoundsComplete || {};
         ['wildcard', 'semis', 'finals', 'consolation'].forEach(function (rd) {
           // Season in progress: only rounds switched to complete in ofl-data.html
-          if (!s.isFinal && !done[rd]) return;
+          // (a Consolation Semifinal is played in Semifinals week, so it counts with the semifinals)
           (p[rd] || []).forEach(function (g) {
+            if (!s.isFinal && !done[g.gameType === 'Consolation Semifinal' ? 'semis' : rd]) return;
             var hs = num(g.homeScore), as_ = num(g.awayScore);
             if (!hs && !as_) return;
             if (g.homeMemberId === aId && g.awayMemberId === bId) tally(hs, as_);
@@ -946,7 +954,7 @@
       var F = TEAMS[fan.id];
       var why = fan.kind === 'grudge'
         ? 'grudge &middot; ' + esc(TEAMS[fan.enemy].team) + ' beat them ' + fan.rec.l + '&ndash;' + fan.rec.w
-        : [fan.po >= 1 ? '+' + fan.po + ' playoff odds' : '', fan.t1 >= 2 ? '+' + fan.t1 + ' #1 seed' : ''].filter(Boolean).join(', ') || 'better seeding';
+        : [fan.po >= 1 ? '+' + fan.po + ' Top Four odds' : '', fan.t1 >= 2 ? '+' + fan.t1 + ' #1 seed' : ''].filter(Boolean).join(', ') || 'better seeding';
       return '<div class="race-spot-fan">' + (F.logo ? '<img src="' + esc(F.logo) + '" alt="" />' : '') +
         '<span><b>' + esc(F.team) + '</b><i>' + why + '</i></span></div>';
     }
@@ -961,10 +969,10 @@
         var t = TEAMS[id], body;
         if (!p) {
           var cc = c[which], win = which === 'h' ? cc.h : cc.a, lose = which === 'h' ? cc.a : cc.h;
-          body = '<div class="race-spot-odds">Playoffs<br>Win <b class="' + oddsClass(win) + '">' + pctLabel(win) + '%</b> &middot; Lose <b class="' + oddsClass(lose) + '">' + pctLabel(lose) + '%</b></div>';
+          body = '<div class="race-spot-odds">Top Four<br>Win <b class="' + oddsClass(win) + '">' + pctLabel(win) + '%</b> &middot; Lose <b class="' + oddsClass(lose) + '">' + pctLabel(lose) + '%</b></div>';
         } else {
           var before = pickImpact(x.id)[id].playoff, after = res[id].playoff, d = pct(after) - pct(before);
-          body = '<div class="race-spot-odds">Playoffs<br><b>' + pctLabel(before) + '%</b> &rarr; <b class="' + oddsClass(after) + '">' + pctLabel(after) + '%</b>' +
+          body = '<div class="race-spot-odds">Top Four<br><b>' + pctLabel(before) + '%</b> &rarr; <b class="' + oddsClass(after) + '">' + pctLabel(after) + '%</b>' +
             (d ? ' <span class="race-delta ' + (d > 0 ? 'up' : 'dn') + '">' + (d > 0 ? '&#x25B2;' : '&#x25BC;') + Math.abs(d) + '</span>' : '') + '</div>';
         }
         return '<div class="race-spot-side">' + teamLink(id, logo(t, 'race-spot-logo')) + '<div class="race-spot-name">' + esc(t.team) + '</div>' + body + '</div>';
@@ -1038,8 +1046,8 @@
           var t = TEAMS[id], r = res[id], b = BASE[id], base = BASELINE[id];
           var tag = '', cs = CLINCH[id];
           if (cs === 'y') tag = '<span class="race-tag lock" title="Mathematically clinched the #1 seed">Clinched #1</span>';
-          else if (cs === 'x') tag = '<span class="race-tag lock" title="Mathematically clinched a playoff berth">Clinched</span>';
-          else if (cs === 'e') tag = '<span class="race-tag out" title="Mathematically eliminated">Eliminated</span>';
+          else if (cs === 'x') tag = '<span class="race-tag lock" title="Mathematically clinched a Championship Bracket spot">Clinched</span>';
+          else if (cs === 'e') tag = '<span class="race-tag con" title="Headed to the Consolation Bracket">Consolation</span>';
           else if (r.playoff >= 0.999) tag = '<span class="race-tag lock">Lock</span>';
           else if (r.playoff <= 0.001) tag = '<span class="race-tag out">Toast</span>';
           else if (r.playoff >= 0.3 && r.playoff <= 0.7) tag = '<span class="race-tag bubble">Bubble</span>';
@@ -1057,12 +1065,12 @@
               teamLink(id, logo(t, 'race-logo')) +
               '<div class="race-team"><div class="race-team-name">' + esc(t.team) + tag + '</div>' +
                 '<div class="race-team-meta"><b>' + rec(b) + '</b> · ' + b.pf.toFixed(1) + ' PF · Proj ' + r.projW.toFixed(1) + ' W</div></div>' +
-              '<div class="race-odds"><div class="race-odds-num">' + delta + pctLabel(r.playoff) + '<small>%</small></div><div class="race-odds-lbl">Playoffs</div></div>' +
+              '<div class="race-odds"><div class="race-odds-num">' + delta + pctLabel(r.playoff) + '<small>%</small></div><div class="race-odds-lbl">Top Four</div></div>' +
             '</div>' +
             '<div class="race-seeds">' + seeds + '</div>' +
-            '<div class="race-path-toggle">' + (open ? 'Hide path &#x25B4;' : 'Path to the playoffs &#x25BE;') + '</div>' +
+            '<div class="race-path-toggle">' + (open ? 'Hide path &#x25B4;' : 'Path to the Top Four &#x25BE;') + '</div>' +
             (open ? pathPanel(id, res, SCEN) : '') +
-            (i === PLAYOFF_TEAMS - 1 ? '<span class="race-cut-label">Playoff Line</span>' : '') +
+            (i === PLAYOFF_TEAMS - 1 ? '<span class="race-cut-label">Top Four</span>' : '') +
           '</div>';
         }).join('') +
         '</div>' +
@@ -1115,7 +1123,7 @@
         (SCHEDULE_SOURCE === 'pattern'
           ? 'Remaining matchups follow Yahoo&rsquo;s repeating schedule (every ' + CYCLE + ' weeks the cycle starts over). '
           : 'Remaining matchups come from the loaded schedule. ') +
-        'Top ' + PLAYOFF_TEAMS + ' make the playoffs; ties broken by points for. &ldquo;Clinched&rdquo; and &ldquo;Eliminated&rdquo; are locked in by real results, not simulations.</p>';
+        'The Top Four make the Championship Bracket; ties broken by points for. &ldquo;Clinched&rdquo; and &ldquo;Consolation&rdquo; are locked in by real results, not simulations.</p>';
 
       wrap.innerHTML = html;
       bind();

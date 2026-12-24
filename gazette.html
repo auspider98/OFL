@@ -359,7 +359,7 @@
       }).join('') + '</div></section>';
 
       main += '<section class="gz-sec"><div class="gz-sec-head">Standings After Week ' + k + '</div>' +
-        '<table class="gz-table"><thead><tr><th>#</th><th>Team</th><th>W-L</th><th class="gz-hide-sm">PF</th><th>Move</th><th>Playoff %</th></tr></thead><tbody>' +
+        '<table class="gz-table"><thead><tr><th>#</th><th>Team</th><th>W-L</th><th class="gz-hide-sm">PF</th><th>Move</th><th>Top 4 %</th></tr></thead><tbody>' +
         ed.post.rows.map(function (r, i) {
           var before = ed.pre.map[r.id] ? ed.pre.map[r.id].rank : r.rank, mv = before - r.rank;
           var mvHtml = k === 1 ? '<span class="gz-mv eq">&ndash;</span>' : (mv > 0 ? '<span class="gz-mv up">&#x25B2;' + mv + '</span>' : (mv < 0 ? '<span class="gz-mv dn">&#x25BC;' + (-mv) + '</span>' : '<span class="gz-mv eq">&ndash;</span>'));
@@ -368,7 +368,7 @@
             '<td class="gz-hide-sm">' + f2(r.pf) + '</td><td>' + mvHtml + '</td>' +
             '<td>' + pctTxt(o) + '%' + (Math.abs(d) >= 1 ? '<span class="gz-odds-d ' + (d > 0 ? 'up' : 'dn') + '">' + (d > 0 ? '+' : '&minus;') + Math.abs(d) + '</span>' : '') + '</td></tr>';
         }).join('') + '</tbody></table>' +
-        '<p class="gz-table-note">Playoff % = share of ' + SIMS.toLocaleString() + ' simulated finishes to that ' + season.year + ' regular season (' + regWeeks(season) + ' weeks) in which the team finished top ' + PLAYOFF_TEAMS + '. Dashed line = playoff cut.</p></section>';
+        '<p class="gz-table-note">Top 4 % = share of ' + SIMS.toLocaleString() + ' simulated finishes to that ' + season.year + ' regular season (' + regWeeks(season) + ' weeks) in which the team finished top ' + PLAYOFF_TEAMS + '. Dashed line = Top Four cut.</p></section>';
 
       /* Sidebar */
       var side = '';

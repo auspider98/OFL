@@ -24,7 +24,7 @@
     }
     .standings-clinch-y { color: #e8c864; border-color: rgba(232,200,100,0.7); background: rgba(232,200,100,0.12); }
     .standings-clinch-x { color: #4caf7d; border-color: rgba(76,175,125,0.7); background: rgba(76,175,125,0.12); }
-    .standings-clinch-e { color: #d94f4f; border-color: rgba(217,79,79,0.55); background: rgba(217,79,79,0.08); }
+    .standings-clinch-e { color: #e58a3c; border-color: rgba(229,138,60,0.65); background: rgba(229,138,60,0.1); }
     /* In the table the tag sits on the logo's top-left corner, so it takes no width */
     .standings-team-cell { position: relative; }
     .standings-team-cell .standings-clinch {
@@ -1212,8 +1212,8 @@
       var clinch = (isFootball && !season.isFinal) ? computeClinchStatus(season) : {};
       var CLINCH_TAGS = {
         y: { label: 'y', title: 'Clinched the #1 seed' },
-        x: { label: 'x', title: 'Clinched a playoff berth' },
-        e: { label: 'e', title: 'Eliminated from playoff contention' }
+        x: { label: 'x', title: 'Clinched a Championship Bracket spot' },
+        e: { label: 'c', title: 'Headed to the Consolation Bracket' }
       };
       function clinchTag(mid) {
         var t = CLINCH_TAGS[clinch[mid]];
@@ -1226,7 +1226,7 @@
       var showCutline = isFootball && !season.isFinal && rows.length > PLAYOFF_LINE_AT &&
                         weeksDone >= Math.ceil(regularSeasonWeeks(season) * 0.6);
       var colCount = (rankCol ? 1 : 0) + cols.length + (hasLuck ? 1 : 0) + (hasPR ? 1 : 0);
-      var cutlineRow = '<tr class="standings-cutline" aria-hidden="true"><td colspan="' + colCount + '"><div class="standings-cutline-rule"><span>Playoff Line</span></div></td></tr>';
+      var cutlineRow = '<tr class="standings-cutline" aria-hidden="true"><td colspan="' + colCount + '"><div class="standings-cutline-rule"><span>Top Four</span></div></td></tr>';
 
       var tbody = rows.map(function (row, i) {
         return (showCutline && i === PLAYOFF_LINE_AT ? cutlineRow : '') + '<tr>' +
@@ -1245,7 +1245,7 @@
       var legend = (used.x || used.y || used.e)
         ? '<div class="standings-clinch-legend">' +
             ['y', 'x', 'e'].filter(function (k) { return used[k]; }).map(function (k) {
-              return '<span><span class="standings-clinch standings-clinch-' + k + '">' + k + '</span>' + CLINCH_TAGS[k].title + '</span>';
+              return '<span><span class="standings-clinch standings-clinch-' + k + '">' + CLINCH_TAGS[k].label + '</span>' + CLINCH_TAGS[k].title + '</span>';
             }).join('') +
           '</div>'
         : '';
@@ -1299,7 +1299,7 @@
     // ── Mathematical clinch / elimination ─────────────────────
     // Uses wins only and treats every tie as lost, so a tag never
     // appears early: 'y' = locked #1 seed, 'x' = locked playoff berth,
-    // 'e' = can no longer reach the top 4. Returns { memberId: 'y'|'x'|'e' }.
+    // 'e' = can no longer reach the top 4 (shown as 'c', Consolation Bracket). Returns { memberId: 'y'|'x'|'e' }.
     // Once the regular season is complete, the seeds are final: wins, then points for.
     // (Not the order of the table, which changes to playoff finish after Finals Week.)
     function computeClinchStatus(season) {

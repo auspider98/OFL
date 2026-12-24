@@ -461,7 +461,7 @@
         [plural(O.n + B.n, 'Season', 'Seasons'), O.n + B.n, false],
         hasO && O.n ? ['OFC Record', O.w + '&ndash;' + O.l + (O.t ? '&ndash;' + O.t : ''), false,
           (O.pw + O.pl + O.pt) ? 'Reg ' + O.rw + '&ndash;' + O.rl + (O.rt ? '&ndash;' + O.rt : '') + ' &middot; PO ' + O.pw + '&ndash;' + O.pl + (O.pt ? '&ndash;' + O.pt : '') : ''] : null,
-        hasO && O.n ? ['OFC Playoffs', O.po, O.po > 0] : null,
+        hasO && O.n ? ['OFC Top Fours', O.po, O.po > 0] : null,
         hasO && !O.n && O.live ? ['OFC Rookie &middot; Live', E.ofc.rec(O.live.me), true] : null,
         hasB ? ['BRC Podiums', B.pod, B.pod > 0] : null,
         hasB ? ['BRC Avg', brcAvg !== null ? brcAvg.toFixed(1) : '&mdash;', brcAvg !== null && brcAvg < 3] : null
@@ -508,7 +508,7 @@
               pts.push({ x: (y - y0 + 0.5) / nY * 100, h: win.reduce(function (a, b) { return a + b; }, 0) / win.length });
             }
             var cls = r.res === 'live' ? 'r-live' : r.res === 'champ' ? 'r-champ' : r.res === 'runner' ? 'r-runner' : (r.res === 'third' || r.res === 'po') ? 'r-pod' : 'r-x';
-            var what = r.res === 'champ' ? 'Champion' : r.res === 'runner' ? 'Runner-up' : r.res === 'po' ? 'Made the playoffs' : r.res === 'live' ? 'In progress' : '';
+            var what = r.res === 'champ' ? 'Champion' : r.res === 'runner' ? 'Runner-up' : r.res === 'po' ? 'Made the Top Four' : r.res === 'live' ? 'In progress' : '';
             var tip = y + ' ' + L.lg.toUpperCase() + ' · ' + ord(fin) + ' of ' + n + (what ? ' · ' + what : '') +
               (L.lg === 'ofc' ? ' · ' + r.rec : ' · ' + r.pts + ' pts') + (r.final ? ' — tap for Wrapped' : '');
             var num = '<span class="pp-num' + (r.res === 'champ' ? ' is-gold' : '') + '">' + fin + '</span>';
@@ -545,7 +545,7 @@
           '<div class="pp-tl-key">' +
             '<span><i style="background:' + keyCol + ';border-color:' + keyCol + '"></i>Champion</span>' +
             '<span><i style="background:color-mix(in srgb,' + keyCol + ' 50%,transparent);border-color:' + keyCol + '"></i>Runner-up</span>' +
-            '<span><i style="background:color-mix(in srgb,' + keyCol + ' 16%,transparent);border-color:' + keyCol + '"></i>' + (up && dn ? 'BRC 3rd / OFC Playoffs' : up ? '3rd' : 'Playoffs') + '</span>' +
+            '<span><i style="background:color-mix(in srgb,' + keyCol + ' 16%,transparent);border-color:' + keyCol + '"></i>' + (up && dn ? 'BRC 3rd / OFC Top Four' : up ? '3rd' : 'Top Four') + '</span>' +
             '<span><i style="background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.4)"></i>Finish</span>' +
             '<span><i style="border-style:dashed;border-color:rgba(255,255,255,.35)"></i>In progress</span>' +
             '<span><i class="k-avg"></i>3-year average</span>' +
@@ -561,7 +561,7 @@
         if (O.live) {
           var od = null; try { od = (E.ofc.odds(O.live.season, O.live.K) || {})[m]; } catch (x) {}
           liveHtml = '<div class="pp-live"><div><div class="pp-live-k">' + O.live.yr + ' &middot; Week ' + O.live.K + '</div><div class="pp-live-v">' + E.ofc.rec(O.live.me) + ' &middot; ' + ord(O.live.me.rank) + ' of ' + O.live.n + '</div></div>' +
-            (od != null ? '<div style="text-align:right"><div class="pp-live-k">Playoff Odds</div><div class="pp-live-v">' + pctTxt(od) + '%</div></div>' : '') + '</div>';
+            (od != null ? '<div style="text-align:right"><div class="pp-live-k">Top Four Odds</div><div class="pp-live-v">' + pctTxt(od) + '%</div></div>' : '') + '</div>';
         }
         var gp = O.w + O.l + O.t;
         panels.push('<div class="pp-card" style="--lc:' + pc + '">' +
@@ -570,7 +570,7 @@
           '<div class="pp-mini">' +
             '<div><b>' + O.titles + '</b><span>Titles</span></div>' +
             '<div><b>' + O.runner + '</b><span>Runner-up</span></div>' +
-            '<div><b>' + O.po + '</b><span>Playoffs</span></div>' +
+            '<div><b>' + O.po + '</b><span>Top Four</span></div>' +
             '<div><b>' + (gp ? (((O.w + O.t / 2) / gp) * 100).toFixed(0) + '%' : '&mdash;') + '</b><span>Win %</span></div>' +
             '<div><b>' + O.n + '</b><span>Seasons</span></div>' +
             '<div><b>' + (O.n ? Math.round(O.pf / O.n) : '&mdash;') + '</b><span>Avg PF</span></div>' +
