@@ -129,6 +129,7 @@
       color: #9B30FF;
     }
     .yahoo-link-btn svg { flex-shrink: 0; }
+    .yahoo-link-wrap { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.7rem; }
     .preseason-message {
       text-align: left;
       font-family: var(--font-body, sans-serif);
@@ -689,6 +690,7 @@
 
   <script src="sound.js"></script>
   <script src="announcements.js"></script>
+  <script src="ofl-scoring.js"></script>
   <script src="menu.js"></script>
 
   <script>
@@ -2788,17 +2790,22 @@
           sectionEl.innerHTML = renderChampionBlock(current, league, config);
         }
 
-        // ── Yahoo! League Link ─────────────────────────────
+        // ── Yahoo! League Link + How We Score (ofl-scoring.js, current season only) ──
         else if (key === 'yahoo') {
-          if (!current || !current.yahooUrl || !current.showYahooLink) return;
+          var hasYahoo = !!(current && current.yahooUrl && current.showYahooLink);
+          var hasRules = !!(current && !isArchive && window.OFL_SCORING && OFL_SCORING.has(league));
+          if (!hasYahoo && !hasRules) return;
           sectionEl = document.createElement('div');
           sectionEl.innerHTML =
             '<div class="yahoo-link-wrap">' +
+              (hasRules ? OFL_SCORING.buttonHtml() : '') +
+              (!hasYahoo ? '' :
               '<a class="yahoo-link-btn" href="' + esc(current.yahooUrl) + '" target="_blank" rel="noopener">' +
                 '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 14H9V8h2v8zm4 0h-2V8h2v8z"/></svg>' +
                 'View on Yahoo!' +
-              '</a>' +
+              '</a>') +
             '</div>';
+          if (hasRules) OFL_SCORING.bind(sectionEl, league, current);
         }
 
         // ── Season Story ──────────────────────────────────
@@ -4595,11 +4602,12 @@
 
           sectionEl = document.createElement('div');
           sectionEl.innerHTML =
-            '<div class="league-section-heading">' + esc((wPO ? 'Week ' + currentWeek.weekNumber + ' · ' : '') + wLabel) + ' Matchups</div>' +
+            '<div class="league-section-heading">' + esc((wPO ? 'Week ' + currentWeek.weekNumber + ' · ' : '') + wLabel) + ' Matchups' + (window.OFL_SCORING && OFL_SCORING.has(league) ? OFL_SCORING.helpHtml() : '') + '</div>' +
             '<div class="wm-grid">' + gamesHtml + '</div>' +
             hsHtml +
             historyHtml +
             awardsHtml;
+          if (window.OFL_SCORING) OFL_SCORING.bind(sectionEl, league, current);   // the ? by the heading
 
           // Tale of the Tape expander
           sectionEl.querySelectorAll('.wm-tape-toggle').forEach(function (btn) {
