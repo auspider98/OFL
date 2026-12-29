@@ -4602,12 +4602,11 @@
 
           sectionEl = document.createElement('div');
           sectionEl.innerHTML =
-            '<div class="league-section-heading">' + esc((wPO ? 'Week ' + currentWeek.weekNumber + ' · ' : '') + wLabel) + ' Matchups' + (window.OFL_SCORING && OFL_SCORING.has(league) ? OFL_SCORING.helpHtml() : '') + '</div>' +
+            '<div class="league-section-heading">' + esc((wPO ? 'Week ' + currentWeek.weekNumber + ' · ' : '') + wLabel) + ' Matchups</div>' +
             '<div class="wm-grid">' + gamesHtml + '</div>' +
             hsHtml +
             historyHtml +
             awardsHtml;
-          if (window.OFL_SCORING) OFL_SCORING.bind(sectionEl, league, current);   // the ? by the heading
 
           // Tale of the Tape expander
           sectionEl.querySelectorAll('.wm-tape-toggle').forEach(function (btn) {
