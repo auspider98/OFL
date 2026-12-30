@@ -607,17 +607,25 @@
         var t = team(id), sd = seedOf(id);
         return '<div class="gz-br-line' + (won ? ' won' : '') + '"><span class="gz-br-sd">' + (sd || '') + '</span><span>' + esc(t.team) + '</span><span class="gz-br-sc">' + f2(s) + '</span></div>';
       };
+      /* 3rd Place game: under the Championship with its final score (the matchup only, in the Semifinals Edition) */
+      var thirds = fin ? ed.cons.filter(N.ofc.isThirdPlace) : [];
+      var thirdHtml = thirds.length ? '<div class="gz-br-gap"></div><div class="gz-br-h">3rd Place</div>' + thirds.map(function (g) {
+        return '<div class="gz-br-game">' + brLine(g.h, g.hs, g.hs > g.as) + brLine(g.a, g.as, g.as > g.hs) + '</div>';
+      }).join('') : '';
       var cols = rounds.map(function (r) {
         var gs = N.ofc.playoffGames(season, r.key);
         if (!gs.length) return '';
         return '<div><div class="gz-br-h">' + esc(r.label) + '</div>' + gs.map(function (g) {
           return '<div class="gz-br-game">' + brLine(g.h, g.hs, g.hs > g.as) + brLine(g.a, g.as, g.as > g.hs) + '</div>';
-        }).join('') + (r.key === 'finals' && ed.champ ? '<div class="gz-br-champ">&#x265B; ' + esc(team(ed.champ).team) + ' &middot; ' + season.year + ' Champions</div>' : '') + '</div>';
+        }).join('') + (r.key === 'finals' && ed.champ ? '<div class="gz-br-champ">&#x265B; ' + esc(team(ed.champ).team) + ' &middot; ' + season.year + ' Champions</div>' : '') + (r.key === 'finals' ? thirdHtml : '') + '</div>';
       }).filter(Boolean);
       if (!fin) {
         var fins = ed.games.filter(function (g) { return g.hs !== g.as; }).map(function (g) { return g.hs > g.as ? g.h : g.a; });
+        var outs = ed.games.filter(function (g) { return g.hs !== g.as; }).map(function (g) { return g.hs > g.as ? g.a : g.h; });
         cols.push('<div><div class="gz-br-h">Championship</div><div class="gz-br-tbd">' +
-          (R.key === 'semis' && fins.length === 2 ? esc(team(fins[0]).team) + ' vs. ' + esc(team(fins[1]).team) + '<br>To be decided' : 'To be decided') + '</div></div>');
+          (R.key === 'semis' && fins.length === 2 ? esc(team(fins[0]).team) + ' vs. ' + esc(team(fins[1]).team) + '<br>To be decided' : 'To be decided') + '</div>' +
+          (R.key === 'semis' ? '<div class="gz-br-gap"></div><div class="gz-br-h">3rd Place</div><div class="gz-br-tbd">' +
+            (outs.length === 2 ? esc(team(outs[0]).team) + ' vs. ' + esc(team(outs[1]).team) + '<br>' : '') + 'To be decided</div>' : '') + '</div>');
       }
       /* Consolation Bracket (8-team seasons): Consolation Semifinals → Consolation Championship + Toilet Bowl.
          The final games only show in the Championship Edition. */
