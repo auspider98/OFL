@@ -232,6 +232,8 @@
     .gz-br-tbd { border: 1px dashed var(--drawer-border); padding: 0.55rem 0.6rem; text-align: center; font-family: var(--font-body); font-size: 0.6rem; line-height: 1.5; color: var(--accent-dim); font-style: italic; }
     .gz-table td.gz-res { text-align: left; font-size: 0.56rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent-dim); }
     .gz-table td.gz-res.is-champ { color: #e8c864; font-weight: 700; }
+    .gz-br-cons { margin-top: 1.2rem; }
+    .gz-br-gap { height: 0.8rem; }
     @media (max-width: 600px) { .gz-bracket { grid-template-columns: 1fr; } }
 
     @media (max-width: 860px) {
@@ -617,7 +619,24 @@
         cols.push('<div><div class="gz-br-h">Championship</div><div class="gz-br-tbd">' +
           (R.key === 'semis' && fins.length === 2 ? esc(team(fins[0]).team) + ' vs. ' + esc(team(fins[1]).team) + '<br>To be decided' : 'To be decided') + '</div></div>');
       }
-      main += '<section class="gz-sec"><div class="gz-sec-head">The Bracket</div><div class="gz-bracket">' + cols.join('') + '</div>' +
+      /* Consolation Bracket (8-team seasons): Consolation Semifinals → Consolation Championship + Toilet Bowl.
+         The final games only show in the Championship Edition. */
+      var consHtml = '', cSemis = N.ofc.playoffGames(season, 'consolation').filter(N.ofc.isConsolationSemi);
+      if (cSemis.length && (fin || R.key === 'semis')) {
+        var cGame = function (g) { return '<div class="gz-br-game">' + brLine(g.h, g.hs, g.hs > g.as) + brLine(g.a, g.as, g.as > g.hs) + '</div>'; };
+        var cDone = cSemis.filter(function (g) { return g.hs !== g.as; });
+        var cFinal = function (label, pred, won) {
+          var gs = fin ? ed.cons.filter(pred) : [];
+          var ids = cDone.map(function (g) { return (g.hs > g.as) === won ? g.h : g.a; });
+          return '<div class="gz-br-h">' + label + '</div>' + (gs.length ? gs.map(cGame).join('')
+            : '<div class="gz-br-tbd">' + (ids.length === 2 ? esc(team(ids[0]).team) + ' vs. ' + esc(team(ids[1]).team) + '<br>' : '') + 'To be decided</div>');
+        };
+        consHtml = '<div class="gz-sec-head gz-br-cons">The Consolation Bracket</div><div class="gz-bracket">' +
+          '<div><div class="gz-br-h">Consolation Semifinals</div>' + cSemis.map(cGame).join('') + '</div>' +
+          '<div>' + cFinal('Consolation Championship', N.ofc.isConsolationChamp, true) +
+            '<div class="gz-br-gap"></div>' + cFinal('Toilet Bowl', N.ofc.isToiletBowl, false) + '</div></div>';
+      }
+      main += '<section class="gz-sec"><div class="gz-sec-head">The Bracket</div><div class="gz-bracket">' + cols.join('') + '</div>' + consHtml +
         '<p class="gz-table-note">Seeds = final ' + season.year + ' regular-season standings.</p></section>';
 
       /* Championship Edition: final standings, in playoff order */

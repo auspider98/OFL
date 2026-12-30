@@ -1386,6 +1386,69 @@ window.OFL_PHRASEBOOK = {
         "There is no trophy for third. {Wo} has ordered one anyway."
       ]
     },
+    "consolationSemi": {
+      "_label": "Consolation Semifinal",
+      "_when": "A Consolation Semifinal in 8-team seasons: winner to the Consolation Championship, loser to the Toilet Bowl (Semifinals Edition)",
+      "_tokens": [
+        "W",
+        "L",
+        "Wo",
+        "Lo",
+        "ws",
+        "ls",
+        "margin",
+        "marginR",
+        "year",
+        "round",
+        "Wseed",
+        "Lseed",
+        "Wrec",
+        "Lrec"
+      ],
+      "kicker": [
+        "Consolation Semifinal",
+        "The Other Bracket",
+        "Toilet Bowl Watch",
+        "Meanwhile, Downstairs"
+      ],
+      "headline": [
+        "{W} {W:dodges|dodge} The Toilet Bowl",
+        "{L} {L:is|are} Toilet Bowl Bound",
+        "{Lo} Punches A Ticket To The Toilet Bowl",
+        "{Wo} Wins A Game That Almost Matters",
+        "{L} {L:circles|circle} The Drain",
+        "{W} {W:sends|send} {L} To The Toilet Bowl",
+        "{Lo} Can Smell The Toilet Bowl From Here",
+        "{Wo} Keeps Fifth-Place Dreams Alive",
+        "{Lo} Lost To {Wo}. In This Bracket. On Purpose?",
+        "{W} {W:survives|survive} The Kids’ Table"
+      ],
+      "sub": [
+        "{ws}–{ls}, in front of tens of eyeballs.",
+        "The winner plays for fifth. The loser plays for a plunger.",
+        "Fifth place is still on the table. So is the plunger.",
+        "Somewhere above them, real playoff games were happening.",
+        "{Lo} scored {ls} and would rather not discuss it.",
+        "Lost by {margin}. To a team that also missed the Top Four."
+      ],
+      "caption": [
+        "{W}, high and dry.",
+        "{W}, still technically playing for something.",
+        "{Wo}, acting like this was the plan.",
+        "{Wo}, one win from the most forgettable title in sports.",
+        "{L}, circling the bowl.",
+        "{L}, one flush from the bottom.",
+        "{Lo}, shopping for a snorkel.",
+        "{Lo}, bad enough to miss the Top Four and then lose again."
+      ],
+      "closer": [
+        "{Lo} has been told to bring a plunger. And a towel.",
+        "{Lo} missed the Top Four, then lost to somebody else who missed the Top Four.",
+        "Nobody has ever hung a banner for this. {Wo} is pricing one.",
+        "The booster club for {L} has disbanded. It was one guy.",
+        "{Wo} is celebrating. Please don’t encourage it."
+      ]
+    },
     "consolationChamp": {
       "_label": "Consolation Championship",
       "_when": "The Consolation Championship, for 5th place in 8-team seasons (Championship Edition)",
